@@ -1,6 +1,6 @@
-'use client';
 import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { type PageProps } from 'next';
 import api from '@/lib/api';
 import ListingCard from '@/components/ListingCard';
 import RwandaLocationMap from '@/components/RwandaLocationMap';
@@ -53,7 +53,8 @@ function AdvertImage({ advert }: { advert: Announcement }) {
   );
 }
 
-function ListingsContent() {
+function ListingsContent({ showPostingButton }: { showPostingButton?: boolean }) {
+  'use client';
   const { T, lang } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -369,14 +370,15 @@ function ListingsContent() {
   );
 }
 
-export default function ListingsPage({ searchParams }: { searchParams: { tab?: string; category?: string } }) {
-  const tab = searchParams?.tab || '';
+export default async function ListingsPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const tab = (params.tab as string) || '';
   const showPostingButton = tab !== 'supply-chain' && tab !== 'adverts';
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 relative min-h-screen">
       <Suspense fallback={<div className="text-center py-16 text-gray-500 text-sm">Loading listings...</div>}>
-        <ListingsContent />
+        <ListingsContent showPostingButton={showPostingButton} />
       </Suspense>
       {showPostingButton && (
         <Link href="/listings/create"
