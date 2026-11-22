@@ -1,6 +1,6 @@
+'use client';
 import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { type PageProps } from 'next';
 import api from '@/lib/api';
 import ListingCard from '@/components/ListingCard';
 import RwandaLocationMap from '@/components/RwandaLocationMap';
@@ -53,8 +53,7 @@ function AdvertImage({ advert }: { advert: Announcement }) {
   );
 }
 
-function ListingsContent({ showPostingButton }: { showPostingButton?: boolean }) {
-  'use client';
+function ListingsContent() {
   const { T, lang } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -144,6 +143,8 @@ function ListingsContent({ showPostingButton }: { showPostingButton?: boolean })
     { key: 'auction',     label: 'Auction',     icon: <Gavel size={18} /> },
     { key: 'adverts',     label: 'Adverts',     icon: <Megaphone size={18} /> },
   ];
+
+  const showPostingButton = tab !== 'supply-chain' && tab !== 'adverts';
 
   return (
     <div className="flex flex-col gap-6">
@@ -366,20 +367,6 @@ function ListingsContent({ showPostingButton }: { showPostingButton?: boolean })
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-export default async function ListingsPage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const tab = (params.tab as string) || '';
-  const showPostingButton = tab !== 'supply-chain' && tab !== 'adverts';
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 py-8 relative min-h-screen">
-      <Suspense fallback={<div className="text-center py-16 text-gray-500 text-sm">Loading listings...</div>}>
-        <ListingsContent showPostingButton={showPostingButton} />
-      </Suspense>
       {showPostingButton && (
         <Link href="/listings/create"
           className="fixed bottom-24 right-8 z-50 px-6 py-3.5 rounded-full shadow-2xl flex items-center gap-2 text-white text-sm font-bold hover:scale-105 active:scale-95 transition-all duration-200 hover:shadow-orange-500/30 group"
@@ -389,6 +376,16 @@ export default async function ListingsPage({ searchParams }: PageProps) {
           <span>Posting</span>
         </Link>
       )}
+    </div>
+  );
+}
+
+export default function ListingsPage() {
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 relative min-h-screen">
+      <Suspense fallback={<div className="text-center py-16 text-gray-500 text-sm">Loading listings...</div>}>
+        <ListingsContent />
+      </Suspense>
     </div>
   );
 }
