@@ -253,12 +253,14 @@ export default function AboutPage() {
   const [teamMembers, setTeamMembers] = useState<Member[]>(LEADERSHIP);
   const [boardMembers, setBoardMembers] = useState<Member[]>(BOARD);
   const [registeredMembers, setRegisteredMembers] = useState<RegisteredPerson[]>([]);
+  const [partners, setPartners] = useState<{ id: number; name: string; logo_url: string | null; website_url: string | null }[]>([]);
 
   useEffect(() => {
     Promise.all([
       api.get('/team/public'),
       api.get('/directory'),
-    ]).then(([{ data: teamData }, { data: directoryData }]) => {
+      api.get('/partners'),
+    ]).then(([{ data: teamData }, { data: directoryData }, { data: partnersData }]) => {
       if (directoryData?.members?.length) {
         setRegisteredMembers(directoryData.members.map((m: { id: number; name: string; role: string; status: string; category: string }) => ({
           name: m.name,
@@ -283,6 +285,15 @@ export default function AboutPage() {
         const board = teamData.members.filter((m: { category: string }) => m.category === 'board').map(toMember);
         if (team.length) setTeamMembers(team);
         if (board.length) setBoardMembers(board);
+      }
+
+      if (partnersData?.partners?.length) {
+        setPartners(partnersData.partners.map((p: { id: number; name: string; logo_url: string | null; website_url: string | null }) => ({
+          id: p.id,
+          name: p.name,
+          logo_url: p.logo_url,
+          website_url: p.website_url,
+        })));
       }
     })
       .catch(() => {});
@@ -417,19 +428,30 @@ export default function AboutPage() {
       <section className="py-10 px-6 bg-white border-t border-gray-100">
         <p className="text-xs text-gray-400 text-center mb-6 uppercase tracking-widest font-semibold">{get('about.partners_title', T.aboutPartners)}</p>
         <div className="flex flex-wrap justify-center items-center gap-8 max-w-4xl mx-auto">
-          {[
-            { name: 'KBL', logo: '/partners/kbl.png', bg: '#fff', label: 'Kigali Business Lab' },
-          ].map(p => (
-            <div key={p.name} className="flex flex-col items-center gap-2 group">
+          {partners.map(p => (
+            <div key={p.id} className="flex flex-col items-center gap-2 group">
               <div className="rounded-xl overflow-hidden flex items-center justify-center border border-gray-100 transition group-hover:shadow-lg group-hover:border-gray-200"
-                style={{ width: 120, height: 64, background: p.bg, padding: 8 }}>
-                { }
-                <AppImage src={p.logo} alt={p.label} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                style={{ width: 120, height: 64, background: '#fff', padding: 8 }}>
+                {p.logo_url
+                  ? <AppImage src={p.logo_url} alt={p.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', objectPosition: 'center' }} />
+                  : <span className="text-xs font-semibold text-gray-400">{initialsOf(p.name)}</span>}
               </div>
-              <span className="text-xs text-gray-500 font-semibold">{p.label}</span>
+              {p.website_url && (
+                <a href={p.website_url} target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 font-semibold truncate max-w-[120px] text-center hover:text-orange-600 transition">
+                  {p.website_url}
+                </a>
+              )}
             </div>
           ))}
-          {Array.from({ length: 5 }).map((_, i) => (
+          {partners.length === 0 && (
+            <div className="flex flex-col items-center gap-2">
+              <div className="rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center"
+                style={{ width: 120, height: 64 }}>
+                <span className="text-xs text-gray-300 font-semibold">Partner</span>
+              </div>
+            </div>
+          )}
+          {Array.from({ length: Math.max(0, 5 - partners.length) }).map((_, i) => (
             <div key={`slot-${i}`} className="flex flex-col items-center gap-2">
               <div className="rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center"
                 style={{ width: 120, height: 64 }}>
