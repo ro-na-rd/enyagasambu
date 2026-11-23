@@ -73,7 +73,7 @@ exports.create = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
-  const { name, role, executive_role, category, sort_order, active, photo_position, photo_zoom } = req.body;
+  const { name, role, executive_role, category, sort_order, active, photo_position, photo_zoom, remove_photo } = req.body;
   try {
     const [[existing]] = await pool.query(
       'SELECT id, photo_url FROM team_members WHERE id = ?',
@@ -82,12 +82,26 @@ exports.update = async (req, res) => {
     if (!existing) return res.status(404).json({ message: 'Not found' });
 
     let photoUrl = existing.photo_url;
+    let photoExplicit = false;
     let uploadedNewPhoto = false;
-    if (req.file) {
+
+    // Remove existing photo from storage and clear the URL.
+    if (remove_photo === 'true' || remove_photo === true) {
+      if (existing.photo_url) {
+        await deleteFromS3Url(existing.photo_url);
+      }
+      photoUrl = null;
+      photoExplicit = true;
+    } else if (req.file) {
       const { url } = await uploadToS3(req.file);
       photoUrl = url;
+      photoExplicit = true;
       uploadedNewPhoto = true;
     }
+
+    // Only overwrite photo_url when explicitly set (new upload or removal).
+    const photoSql = photoExplicit ? 'photo_url = ?' : 'photo_url = photo_url';
+    const photoParam = photoExplicit ? photoUrl : null;
 
     await pool.query(
       `UPDATE team_members SET
@@ -95,7 +109,7 @@ exports.update = async (req, res) => {
          role = COALESCE(?, role),
          executive_role = COALESCE(?, executive_role),
          category = COALESCE(?, category),
-         photo_url = COALESCE(?, photo_url),
+         ${photoSql},
          photo_position = COALESCE(?, photo_position),
          photo_zoom = COALESCE(?, photo_zoom),
          sort_order = COALESCE(?, sort_order),
@@ -107,7 +121,7 @@ exports.update = async (req, res) => {
         role !== undefined ? String(role).trim() : null,
         executive_role !== undefined ? (executive_role ? String(executive_role).trim().toUpperCase() : null) : null,
         category ? normalizeCategory(category) : null,
-        photoUrl,
+        photoParam,
         photo_position || null,
         photo_zoom != null && !Number.isNaN(Number(photo_zoom)) ? Number(photo_zoom) : null,
         sort_order !== undefined ? parseInt(sort_order) : null,

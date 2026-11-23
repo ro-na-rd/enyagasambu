@@ -54,6 +54,7 @@ export default function AdminTeamPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const flash = (type: 'success' | 'error', text: string) => {
     setMsg({ type, text });
@@ -72,6 +73,7 @@ export default function AdminTeamPage() {
   const openCreate = (category: 'team' | 'board') => {
     setEditingId(null);
     setForm({ ...emptyForm, category });
+    setRemovePhoto(false);
     setShowModal(true);
   };
 
@@ -87,6 +89,7 @@ export default function AdminTeamPage() {
       photoPosition: m.photo_position || 'center',
       photoZoom: m.photo_zoom && m.photo_zoom > 0 ? m.photo_zoom : 1,
     });
+    setRemovePhoto(false);
     setShowModal(true);
   };
 
@@ -116,6 +119,7 @@ export default function AdminTeamPage() {
       fd.append('sort_order', String(form.sort_order || 0));
       fd.append('photo_position', form.photoPosition || 'center');
       fd.append('photo_zoom', String(form.photoZoom || 1));
+      if (removePhoto) fd.append('remove_photo', 'true');
       if (form.photoFile) fd.append('photo', form.photoFile);
 
       if (editingId) {
@@ -126,6 +130,7 @@ export default function AdminTeamPage() {
         flash('success', 'Member created');
       }
       setShowModal(false);
+      setRemovePhoto(false);
       fetchMembers();
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Save failed';
@@ -304,6 +309,17 @@ export default function AdminTeamPage() {
                 <p className="text-center text-xs text-gray-400 -mt-1 mb-2">
                   Click to upload a profile photo
                 </p>
+                {editingId && form.photoPreview && !form.photoFile && (
+                  <button
+                    onClick={() => {
+                      setRemovePhoto(true);
+                      setForm((f) => ({ ...f, photoPreview: '', photoFile: null }));
+                    }}
+                    className="text-xs font-semibold text-red-500 hover:text-red-600 underline mb-2 block"
+                  >
+                    Remove photo
+                  </button>
+                )}
               </div>
 
               {form.photoPreview && (
