@@ -25,7 +25,7 @@ function catLabel(slug: string, lang: 'en' | 'fr' | 'rw') {
 
 export default function Navbar() {
   return (
-    <Suspense fallback={<NavbarView pathname={null} tab={null} />}>
+    <Suspense fallback={<NavbarView pathname={null} tab={null} category={null} />}>
       <NavbarInner />
     </Suspense>
   );
@@ -35,7 +35,7 @@ function NavbarInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const registrationOpen = useRegistrationStatus();
-  return <NavbarView pathname={pathname} tab={searchParams.get('tab') || ''} registrationOpen={registrationOpen} />;
+  return <NavbarView pathname={pathname} tab={searchParams.get('tab') || ''} category={searchParams.get('category') || ''} registrationOpen={registrationOpen} />;
 }
 
 function SearchForm({ placeholder, onDone }: { placeholder: string; onDone?: () => void }) {
@@ -60,7 +60,7 @@ function SearchForm({ placeholder, onDone }: { placeholder: string; onDone?: () 
   );
 }
 
-function NavbarView({ pathname, tab, registrationOpen }: { pathname: string | null; tab: string | null; registrationOpen?: boolean | null }) {
+function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: string | null; tab: string | null; category: string | null; registrationOpen?: boolean | null }) {
   const { user, logout } = useAuth();
   const { lang, setLang, T } = useLanguage();
   const { currency, setCurrency, currencies, canChangeCurrency } = useCurrency();
@@ -298,12 +298,14 @@ function NavbarView({ pathname, tab, registrationOpen }: { pathname: string | nu
               {T.donate}
             </Link>
 
-            {/* Post to sell — always visible */}
-            <Link href="/listings/create"
-              className="text-white text-xs font-semibold px-3 sm:px-4 py-1.5 rounded transition hover:opacity-90 whitespace-nowrap"
-              style={{ background: org }}>
-              {T.navPosting}
-            </Link>
+            {/* Post to sell — hidden on supply-chain and adverts tabs */}
+            {tab !== 'adverts' && category !== 'supply-chain' && (
+              <Link href="/listings/create"
+                className="text-white text-xs font-semibold px-3 sm:px-4 py-1.5 rounded transition hover:opacity-90 whitespace-nowrap"
+                style={{ background: org }}>
+                {T.navPosting}
+              </Link>
+            )}
 
             {/* My Listings */}
             <Link href="/my-listings"
