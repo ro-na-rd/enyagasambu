@@ -69,7 +69,7 @@ function ListingsContent() {
   const [loading, setLoading] = useState(true);
   const [mapLocationName, setMapLocationName] = useState<string | null>(null);
   const [mapLocationTerms, setMapLocationTerms] = useState<string[]>([]);
-  const [showPostingButton, setShowPostingButton] = useState(true);
+  const [showPostingButton, setShowPostingButton] = useState(false);
   const perPage = 60;
 
   const currentTab = useMemo(() => TABS.find(t => t.key === tab) || null, [tab]);
