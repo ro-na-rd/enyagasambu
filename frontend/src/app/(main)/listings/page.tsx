@@ -95,8 +95,12 @@ function ListingsContent() {
   }, [currentTab]);
 
   useEffect(() => {
-    setShowPostingButton(tab !== 'supply-chain' && tab !== 'adverts');
-  }, [tab]);
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlTab = urlParams.get('tab') || '';
+      setShowPostingButton(urlTab !== 'supply-chain' && urlTab !== 'adverts');
+    }
+  }, []);
 
   useEffect(() => {
     if (currentTab?.key === 'adverts') {
