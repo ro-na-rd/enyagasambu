@@ -69,6 +69,7 @@ function ListingsContent() {
   const [loading, setLoading] = useState(true);
   const [mapLocationName, setMapLocationName] = useState<string | null>(null);
   const [mapLocationTerms, setMapLocationTerms] = useState<string[]>([]);
+  const [showPostingButton, setShowPostingButton] = useState(true);
   const perPage = 60;
 
   const currentTab = useMemo(() => TABS.find(t => t.key === tab) || null, [tab]);
@@ -92,6 +93,10 @@ function ListingsContent() {
     if (currentTab?.key !== 'adverts') return;
     api.get('/announcements/public').then(({ data }) => setAdverts(data)).catch(() => setAdverts([]));
   }, [currentTab]);
+
+  useEffect(() => {
+    setShowPostingButton(tab !== 'supply-chain' && tab !== 'adverts');
+  }, [tab]);
 
   useEffect(() => {
     if (currentTab?.key === 'adverts') {
@@ -143,8 +148,6 @@ function ListingsContent() {
     { key: 'auction',     label: 'Auction',     icon: <Gavel size={18} /> },
     { key: 'adverts',     label: 'Adverts',     icon: <Megaphone size={18} /> },
   ];
-
-  const showPostingButton = tab !== 'supply-chain' && tab !== 'adverts';
 
   return (
     <div className="flex flex-col gap-6">
