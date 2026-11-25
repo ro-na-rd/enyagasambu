@@ -3,7 +3,7 @@ import AppImage from '@/components/AppImage';
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import {
-  Users, Plus, Trash2, Edit3, X, Check, Save, Camera, Globe,
+  Plus, Trash2, Edit3, X, Check, Save, Camera, Globe,
 } from '@/lib/icons';
 import PhotoCropEditor from '@/components/PhotoCropEditor';
 

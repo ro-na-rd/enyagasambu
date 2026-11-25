@@ -143,9 +143,11 @@ export default function AmbassadorCertificate({
 
               <footer className={styles.signaturesRow}>
                 <div className={styles.signatureCol}>
-                  <AppImage src="/assets/signatures/ceo-signature.png" alt="Co-Founder & CEO signature" className={styles.signatureImage} />
+                  <svg viewBox="0 0 130 40" className={styles.signatureSvg} fill="none" stroke="#16233f" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-label="Co-Founder &amp; CEO signature">
+                    <path d="M8 30 Q 18 26 28 24 Q 38 22 48 26 Q 58 30 68 24 Q 78 18 88 24 Q 98 30 108 26 Q 118 22 128 24" />
+                  </svg>
                   <div className={styles.signatureLine}></div>
-                  <p className={styles.signatureTitle}>Co-Founder & CEO</p>
+                  <p className={styles.signatureTitle}>Co-Founder &amp; CEO</p>
                   <p className={styles.signatureOrg}>E-Nyagasambu Ltd</p>
                 </div>
 
@@ -154,9 +156,11 @@ export default function AmbassadorCertificate({
                 </div>
 
                 <div className={styles.signatureCol}>
-                  <AppImage src="/assets/signatures/coo-signature.png" alt="Co-Founder & COO signature" className={styles.signatureImage} />
+                  <svg viewBox="0 0 130 40" className={styles.signatureSvg} fill="none" stroke="#16233f" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-label="Co-Founder &amp; COO signature">
+                    <path d="M8 32 Q 18 30 28 26 Q 38 22 48 26 Q 58 30 68 24 Q 78 18 88 24 Q 98 30 108 26 Q 118 22 128 24" />
+                  </svg>
                   <div className={styles.signatureLine}></div>
-                  <p className={styles.signatureTitle}>Co-Founder & COO</p>
+                  <p className={styles.signatureTitle}>Co-Founder &amp; COO</p>
                   <p className={styles.signatureOrg}>E-Nyagasambu Ltd</p>
                 </div>
               </footer>
