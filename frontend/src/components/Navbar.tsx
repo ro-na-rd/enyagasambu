@@ -67,11 +67,21 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [prefOpen, setPrefOpen] = useState(false);
+  const [showPostingButton, setShowPostingButton] = useState(false);
   const close = () => setMenuOpen(false);
   const closeMobile = () => setMobileOpen(false);
 
   const activeKey = pathname === '/' ? 'home' : pathname === '/listings' ? (tab === '' ? 'products' : tab) : pathname === '/auction' ? 'auction' : pathname === '/tax-advisory' ? 'tax-advisory' : null;
   const isListings = pathname === '/listings';
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlTab = urlParams.get('tab') || '';
+      const urlCategory = urlParams.get('category') || '';
+      setShowPostingButton(urlTab !== 'adverts' && urlCategory !== 'supply-chain');
+    }
+  }, []);
 
   const NAV_LINKS = [
     { key: 'home', href: '/', label: T.home, icon: <Home size={16} /> },
@@ -299,7 +309,7 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
             </Link>
 
             {/* Post to sell — hidden on supply-chain and adverts tabs */}
-            {tab !== 'adverts' && category !== 'supply-chain' && (
+            {showPostingButton && (
               <Link href="/listings/create"
                 className="text-white text-xs font-semibold px-3 sm:px-4 py-1.5 rounded transition hover:opacity-90 whitespace-nowrap"
                 style={{ background: org }}>

@@ -69,7 +69,6 @@ function ListingsContent() {
   const [loading, setLoading] = useState(true);
   const [mapLocationName, setMapLocationName] = useState<string | null>(null);
   const [mapLocationTerms, setMapLocationTerms] = useState<string[]>([]);
-  const [showPostingButton, setShowPostingButton] = useState(false);
   const perPage = 60;
 
   const currentTab = useMemo(() => TABS.find(t => t.key === tab) || null, [tab]);
@@ -94,13 +93,7 @@ function ListingsContent() {
     api.get('/announcements/public').then(({ data }) => setAdverts(data)).catch(() => setAdverts([]));
   }, [currentTab]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlTab = urlParams.get('tab') || '';
-      setShowPostingButton(urlTab !== 'supply-chain' && urlTab !== 'adverts');
-    }
-  }, []);
+  const showPostingButton = tab !== 'supply-chain' && tab !== 'adverts' && category !== 'supply-chain';
 
   useEffect(() => {
     if (currentTab?.key === 'adverts') {
@@ -159,7 +152,7 @@ function ListingsContent() {
         /* ─── ADVERTS TAB ─── */
         <div className="space-y-8">
           {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
                   <div className="bg-gray-100 animate-pulse" style={{ paddingTop: '60%' }} />
@@ -184,7 +177,7 @@ function ListingsContent() {
                   <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
                     <TrendingUp size={20} style={{ color: ORG }} /> Best Trending Products
                   </h3>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {trendingAdverts.map(advert => (
                       <article key={advert.id} className="bg-white rounded-2xl border-2 border-orange-200 p-5 shadow-sm">
                         <AdvertImage advert={advert} />
@@ -205,7 +198,7 @@ function ListingsContent() {
               {otherAdverts.length > 0 && (
                 <section>
                   <h3 className="text-xl font-bold text-gray-900 mb-4">Latest Adverts</h3>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {otherAdverts.map(advert => (
                       <article key={advert.id} className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
                         <AdvertImage advert={advert} />
