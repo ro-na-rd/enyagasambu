@@ -99,6 +99,45 @@ exports.updateMe = async(req, res) => {
     }
 };
 
+exports.changePassword = async(req, res) => {
+    const { currentPassword, newPassword } = req.body;
+    
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: 'Current password and new password are required' });
+    }
+    
+    if (newPassword.length < 6) {
+        return res.status(400).json({ message: 'New password must be at least 6 characters' });
+    }
+    
+    try {
+        const [[user]] = await pool.query(
+            'SELECT password_hash FROM users WHERE id = ?',
+            [req.user.id]
+        );
+        
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        
+        const isValid = await bcrypt.compare(currentPassword, user.password_hash);
+        if (!isValid) {
+            return res.status(401).json({ message: 'Current password is incorrect' });
+        }
+        
+        const newPasswordHash = await bcrypt.hash(newPassword, 12);
+        await pool.query(
+            'UPDATE users SET password_hash = ? WHERE id = ?',
+            [newPasswordHash, req.user.id]
+        );
+        
+        return res.json({ message: 'Password changed successfully' });
+    } catch (err) {
+        logger.error('[Broker changePassword error]', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
 exports.me = async(req, res) => {
     try {
         let rows;

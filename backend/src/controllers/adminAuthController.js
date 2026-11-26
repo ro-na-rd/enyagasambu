@@ -86,6 +86,31 @@ exports.verifyOtp = async (req, res) => {
   }
 };
 
+exports.changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ message: 'Current password and new password are required' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: 'New password must be at least 6 characters' });
+  }
+  try {
+    const [[staff]] = await pool.query(
+      'SELECT password_hash FROM staff WHERE id = ?',
+      [req.user.id]
+    );
+    if (!staff) return res.status(404).json({ message: 'Staff not found' });
+    const valid = await bcrypt.compare(currentPassword, staff.password_hash);
+    if (!valid) return res.status(401).json({ message: 'Current password is incorrect' });
+    const hash = await bcrypt.hash(newPassword, 12);
+    await pool.query('UPDATE staff SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+    return res.json({ message: 'Password changed successfully' });
+  } catch (err) {
+    logger.error('[Admin changePassword error]', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
 exports.me = async (req, res) => {
   try {
     const [[staff]] = await pool.query(

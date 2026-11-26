@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { body, validationResult } = require('express-validator');
 const { authenticate } = require('../middleware/auth');
-const { login, verifyOtp, me } = require('../controllers/adminAuthController');
+const { login, verifyOtp, me, changePassword } = require('../controllers/adminAuthController');
 const { loginLimiter, otpLimiter } = require('../middleware/rateLimiter');
 
 const validate = (req, res, next) => {
@@ -25,5 +25,6 @@ router.post('/verify-otp', [
 ], verifyOtp);
 
 router.get('/me', authenticate, me);
+router.post('/change-password', authenticate, changePassword);
 
 module.exports = router;

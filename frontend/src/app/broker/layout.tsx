@@ -62,7 +62,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Verification',
     items: [
-      { href: '/broker/certificate', iconKey: 'certificate', label: 'My Business Card', badge: 'Paid' },
+      { href: '/broker/certificate', iconKey: 'certificate', label: 'My Business Card' },
     ],
   },
   {
@@ -109,6 +109,7 @@ export default function BrokerLayout({ children }: { children: React.ReactNode }
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [msgOpen, setMsgOpen] = useState(false);
+  const [certBadge, setCertBadge] = useState<string | null>(null);
 
   const [msgConvs, setMsgConvs] = useState<Conversation[]>([]);
 
@@ -125,6 +126,19 @@ export default function BrokerLayout({ children }: { children: React.ReactNode }
     load();
     const t = setInterval(load, 30000);
     return () => { active = false; clearInterval(t); };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.get('/broker/certificate')
+      .then(({ data }) => {
+        const c = data.certificate;
+        if (c && c.status === 'generated') setCertBadge('Active');
+        else if (c && c.status === 'paid') setCertBadge('Paid');
+        else if (c && c.status === 'pending') setCertBadge('Pending');
+        else setCertBadge(null);
+      })
+      .catch(() => { });
   }, [user]);
 
   const unreadMsgs = msgConvs.reduce((sum, c) => sum + (c.unread || 0), 0);
@@ -219,14 +233,16 @@ export default function BrokerLayout({ children }: { children: React.ReactNode }
             <div key={group.title}>
               <p className="px-3 mb-1 text-[9px] font-bold tracking-[0.18em] uppercase text-gray-400">{group.title}</p>
               <div className="space-y-0.5">
-                {group.items.map(({ href, iconKey, label, badge }) => {
+                {group.items.map(({ href, iconKey, label }) => {
                   const active = isActive(href);
                   const Icon = menuIcons[iconKey];
-                  const dynamicBadge = href === '/broker/messages' && unreadMsgs > 0
-                    ? String(unreadMsgs)
-                    : href === '/broker/notifications' && notifCount > 0
-                      ? String(notifCount)
-                      : badge;
+                  const computedBadge = href === '/broker/certificate' && certBadge
+                    ? certBadge
+                    : href === '/broker/messages' && unreadMsgs > 0
+                      ? String(unreadMsgs)
+                      : href === '/broker/notifications' && notifCount > 0
+                        ? String(notifCount)
+                        : null;
                   return (
                     <Link key={href} href={href}
                       onClick={() => setSidebarOpen(false)}
@@ -238,9 +254,9 @@ export default function BrokerLayout({ children }: { children: React.ReactNode }
                       style={active ? { color: ORG } : {}}>
                       <Icon size={18} />
                       <span className="flex-1 truncate">{label}</span>
-                      {dynamicBadge && (
+                      {computedBadge && (
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-4 text-center" style={{ background: `${ORG}18`, color: ORG }}>
-                          {dynamicBadge}
+                          {computedBadge}
                         </span>
                       )}
                       {active && <span className="ml-auto w-1.5 h-1.5 rounded-full" style={{ background: ORG }} />}

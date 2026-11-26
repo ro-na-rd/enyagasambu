@@ -37,7 +37,7 @@ export default function MyListingsPage() {
   const { T } = useLanguage();
   const { user } = useAuth();
   const [step, setStep] = useState<'phone' | 'otp' | 'listings'>('phone');
-  const [phone, setPhone] = useState(user?.phone || '');
+  const [phone, setPhone] = useState(user?.phone || '0785470311');
   const [code, setCode] = useState('');
   const [token, setToken] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);

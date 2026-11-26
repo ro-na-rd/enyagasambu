@@ -3,7 +3,7 @@ const { body, validationResult } = require('express-validator');
 const { authenticate, requireBroker } = require('../middleware/auth');
 const { loginLimiter } = require('../middleware/rateLimiter');
 const { requireRegistrationOpen } = require('../middleware/registrationOpen');
-const { register, login, me, updateMe } = require('../controllers/brokerAuthController');
+const { register, login, me, updateMe, changePassword } = require('../controllers/brokerAuthController');
 
 const validate = (req, res, next) => {
   const errs = validationResult(req);
@@ -39,5 +39,6 @@ router.post(
 
 router.get('/me', authenticate, requireBroker, me);
 router.put('/me', authenticate, requireBroker, updateMe);
+router.post('/change-password', authenticate, requireBroker, changePassword);
 
 module.exports = router;

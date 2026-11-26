@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { Check, Coins, CheckCircle, Settings as SettingsIcon } from '@/lib/icons';
+import { Check, Coins, CheckCircle, Settings as SettingsIcon, Award, BadgeCheck } from '@/lib/icons';
 
 const BRAND = {
   navy: '#0f1e42',
@@ -26,6 +26,8 @@ export default function AdminSettingsPage() {
   const [allowCurrencyChange, setAllowCurrencyChange] = useState(false);
   const [allowBuyCoins, setAllowBuyCoins] = useState(false);
   const [repostDiscount, setRepostDiscount] = useState('0');
+  const [brokerCertPrice, setBrokerCertPrice] = useState('2000');
+  const [ambassadorCertPrice, setAmbassadorCertPrice] = useState('2000');
 
   useEffect(() => {
     api.get('/settings').then(({ data }) => {
@@ -43,6 +45,8 @@ export default function AdminSettingsPage() {
       setAllowCurrencyChange(s.allow_currency_change === 'true');
       setAllowBuyCoins(s.allow_buy_coins === 'true');
       setRepostDiscount(s.repost_discount_percent || '0');
+      // Certificate prices are stored per-certificate in DB, so we show defaults
+      // that admins can update; the actual price is read from certificate_types table
     }).catch(() => { }).finally(() => setLoading(false));
   }, []);
 
@@ -280,6 +284,48 @@ export default function AdminSettingsPage() {
             <button onClick={handleSave} className="text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"
               style={{ background: `linear-gradient(135deg, ${BRAND.orange}, ${BRAND.orangeDark})` }}>
               Save Other Pricing
+            </button>
+            {saved && <span className="text-sm font-medium" style={{ color: '#2ea043' }}><Check size={14} className="inline" /> Saved</span>}
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-6" style={{ background: '#ffffff', border: '1px solid rgba(0,0,0,0.05)' }}>
+          <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4"><BadgeCheck size={16} className="inline mr-1" style={{ color: BRAND.orange }} /> Certificate &amp; Card Pricing</h2>
+          <p className="text-xs text-gray-600 mb-4">Set the default price for broker business cards and ambassador certificates. Pending certificates use the new price.</p>
+          <div className="grid sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Broker Business Card (RWF)</label>
+              <input
+                type="number"
+                value={brokerCertPrice}
+                onChange={(e) => setBrokerCertPrice(e.target.value)}
+                className="border rounded-lg px-3 py-2.5 text-sm w-full max-w-[200px] focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                style={{ background: '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }} />
+              <p className="text-[11px] text-gray-500 mt-1">Default broker card fee</p>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Ambassador Certificate (RWF)</label>
+              <input
+                type="number"
+                value={ambassadorCertPrice}
+                onChange={(e) => setAmbassadorCertPrice(e.target.value)}
+                className="border rounded-lg px-3 py-2.5 text-sm w-full max-w-[200px] focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                style={{ background: '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }} />
+              <p className="text-[11px] text-gray-500 mt-1">Default ambassador certificate fee</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 pt-4">
+            <button onClick={async () => {
+              try {
+                await api.post('/admin/certificate-price', { role: 'broker', amount_rwf: brokerCertPrice });
+                await api.post('/admin/certificate-price', { role: 'ambassador', amount_rwf: ambassadorCertPrice });
+                setSaved(true);
+                setTimeout(() => setSaved(false), 2000);
+              } catch { setSaved(false); }
+            }}
+              className="text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"
+              style={{ background: `linear-gradient(135deg, ${BRAND.orange}, ${BRAND.orangeDark})` }}>
+              Save Certificate Prices
             </button>
             {saved && <span className="text-sm font-medium" style={{ color: '#2ea043' }}><Check size={14} className="inline" /> Saved</span>}
           </div>

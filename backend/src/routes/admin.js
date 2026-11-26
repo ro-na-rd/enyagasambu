@@ -33,6 +33,9 @@ router.patch('/users/:id/free-posting', authenticate, requireAdmin, ctrl.toggleF
 router.get('/users/:id/details', authenticate, requireAdmin, ctrl.getUserDetails);
 router.post('/users/:id/suspend', authenticate, requireAdmin, ctrl.suspendUser);
 router.post('/users/:id/unsuspend', authenticate, requireAdmin, ctrl.unsuspendUser);
+router.post('/users/:id/reset-password', authenticate, requireAdmin, ctrl.resetUserPassword);
+router.post('/users/:id/renew-certificate', authenticate, requireAdmin, ctrl.renewUserCertificate);
+router.post('/certificate-price', authenticate, requireAdmin, ctrl.updateCertificatePrice);
 router.delete('/users/:id', authenticate, requireAdmin, ctrl.deleteUser);
 router.get('/listings/:id', authenticate, requireAdmin, ctrl.getAdminListing);
 router.delete('/listings/:id',   authenticate, requireAdmin, ctrl.deleteListing);

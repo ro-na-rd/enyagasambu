@@ -1,4 +1,6 @@
 const pool = require('../config/db');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { uploadToS3, deleteFromS3Url } = require('../services/s3Service');
 const { notifyAdmins, notifyUser } = require('../services/notificationService');
 const { loadCategoryFields, sanitizeAttributes, parseAttributes } = require('../services/categoryFieldsService');
@@ -1332,6 +1334,75 @@ exports.unsuspendUser = async (req, res) => {
     return res.json({ message: 'User unsuspended successfully' });
   } catch (err) {
     logger.error('[Admin unsuspendUser error]', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.resetUserPassword = async (req, res) => {
+  const { id } = req.params;
+  const { newPassword } = req.body;
+  if (!newPassword || newPassword.length < 6) {
+    return res.status(400).json({ message: 'New password must be at least 6 characters' });
+  }
+  if (parseInt(id) === req.user.id) return res.status(400).json({ message: 'Cannot reset your own password here' });
+  try {
+    const [[user]] = await pool.query('SELECT id, role FROM users WHERE id = ?', [id]);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const hash = await bcrypt.hash(newPassword, 12);
+    await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, id]);
+    notifyUser(id, 'Password reset', 'An administrator has reset your account password. Please log in with your new password.', 'security', '/login');
+    return res.json({ message: 'Password reset successfully' });
+  } catch (err) {
+    logger.error('[Admin resetUserPassword error]', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.updateCertificatePrice = async (req, res) => {
+  const { role, amount_rwf } = req.body;
+  if (!role || !['broker', 'ambassador'].includes(role)) {
+    return res.status(400).json({ message: 'Invalid role (broker or ambassador required)' });
+  }
+  if (!amount_rwf || isNaN(amount_rwf) || amount_rwf < 0) {
+    return res.status(400).json({ message: 'Valid amount_rwf is required' });
+  }
+  try {
+    const table = role === 'broker' ? 'broker_certificates' : 'ambassador_certificates';
+    await pool.query(
+      `UPDATE ${table} SET amount_rwf = ? WHERE status = 'pending'`,
+      [amount_rwf]
+    );
+    return res.json({ message: `${role} certificate price updated to ${amount_rwf} RWF` });
+  } catch (err) {
+    logger.error('[Admin updateCertificatePrice error]', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.renewUserCertificate = async (req, res) => {
+  const { id } = req.params;
+  const { role, duration_days } = req.body;
+  if (!role || !['broker', 'ambassador'].includes(role)) {
+    return res.status(400).json({ message: 'Invalid role (broker or ambassador required)' });
+  }
+  try {
+    const table = role === 'broker' ? 'broker_certificates' : 'ambassador_certificates';
+    const idCol = role === 'broker' ? 'broker_id' : 'user_id';
+    const [[cert]] = await pool.query(
+      `SELECT id, status, valid_until FROM ${table} WHERE ${idCol} = ? ORDER BY created_at DESC LIMIT 1`,
+      [id]
+    );
+    if (!cert) return res.status(404).json({ message: 'No certificate found for this user' });
+    const newValidUntil = new Date();
+    newValidUntil.setDate(newValidUntil.getDate() + (duration_days || 365));
+    await pool.query(
+      `UPDATE ${table} SET status = 'generated', valid_until = ? WHERE id = ?`,
+      [newValidUntil.toISOString().split('T')[0], cert.id]
+    );
+    notifyUser(id, 'Certificate renewed', `Your ${role} certificate has been renewed and is now valid until ${newValidUntil.toLocaleDateString()}.`, 'certificate', `/${role}/certificate`);
+    return res.json({ message: `${role} certificate renewed successfully` });
+  } catch (err) {
+    logger.error('[Admin renewUserCertificate error]', err);
     return res.status(500).json({ message: 'Server error' });
   }
 };
