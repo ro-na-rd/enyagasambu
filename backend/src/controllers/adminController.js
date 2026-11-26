@@ -668,11 +668,16 @@ exports.createListingWithFiles = async (req, res) => {
 
 exports.createPromo = async (req, res) => {
   const { code, discount_coins, max_uses, expires_at } = req.body;
-  if (!code || !discount_coins) return res.status(400).json({ message: 'code and discount_coins required' });
+  const normalizedCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  const discount = Number.parseInt(discount_coins, 10);
+  const maxUses = Number.parseInt(max_uses, 10) || 100;
+  if (!normalizedCode || !Number.isInteger(discount) || discount <= 0) {
+    return res.status(400).json({ message: 'A code and positive coin discount are required' });
+  }
   try {
     await pool.query(
       'INSERT INTO promo_codes (code, discount_coins, max_uses, expires_at) VALUES (?, ?, ?, ?)',
-      [code.toUpperCase(), parseInt(discount_coins), max_uses || 100, expires_at || null]
+      [normalizedCode, discount, maxUses, expires_at || null]
     );
     return res.status(201).json({ message: 'Promo code created' });
   } catch (err) {

@@ -104,7 +104,7 @@ export default function NotificationsPage({ title, subtitle, emptyText, onRead, 
       ) : (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
           {items.map((n) => (
-            <div key={n.id} className="flex items-start gap-3 px-5 py-4 border-b border-gray-50 last:border-b-0">
+            <div key={n.id} className={`flex items-start gap-3 px-5 py-4 border-b border-gray-100 last:border-b-0 transition ${n.is_read ? 'bg-white' : 'bg-orange-50/60'}`}>
               <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${COLORS[n.type] || COLORS.info}`}>
                 {(n.title || '?').charAt(0).toUpperCase()}
               </span>

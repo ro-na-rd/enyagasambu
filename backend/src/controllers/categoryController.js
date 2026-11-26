@@ -146,12 +146,25 @@ exports.createCategory = async (req, res) => {
   const { name, type } = req.body;
   if (!name || !type) return res.status(400).json({ message: 'Name and type are required' });
   try {
+    const typeMap = {
+      products: 'product',
+      properties: 'rental_property',
+      vehicles: 'rental_vehicle',
+      services: 'service',
+      auction: 'auction',
+      product: 'product',
+      rental_property: 'rental_property',
+      rental_vehicle: 'rental_vehicle',
+      service: 'service',
+    };
+    const normalizedType = typeMap[String(type).trim().toLowerCase()];
+    if (!normalizedType) return res.status(400).json({ message: 'Invalid category type' });
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const [result] = await pool.query(
       'INSERT INTO categories (name, slug, type) VALUES (?, ?, ?)',
-      [name, slug, type]
+      [name.trim(), slug, normalizedType]
     );
-    return res.status(201).json({ id: result.insertId, name, slug, type });
+    return res.status(201).json({ id: result.insertId, name: name.trim(), slug, type: normalizedType });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Category already exists' });
     logger.error(err);
@@ -164,14 +177,27 @@ exports.updateCategory = async (req, res) => {
   const { name, type } = req.body;
   if (!name || !type) return res.status(400).json({ message: 'Name and type are required' });
   try {
+    const typeMap = {
+      products: 'product',
+      properties: 'rental_property',
+      vehicles: 'rental_vehicle',
+      services: 'service',
+      auction: 'auction',
+      product: 'product',
+      rental_property: 'rental_property',
+      rental_vehicle: 'rental_vehicle',
+      service: 'service',
+    };
+    const normalizedType = typeMap[String(type).trim().toLowerCase()];
+    if (!normalizedType) return res.status(400).json({ message: 'Invalid category type' });
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const [[existing]] = await pool.query('SELECT id FROM categories WHERE id = ?', [id]);
     if (!existing) return res.status(404).json({ message: 'Category not found' });
     await pool.query(
       'UPDATE categories SET name = ?, slug = ?, type = ? WHERE id = ?',
-      [name, slug, type, id]
+      [name.trim(), slug, normalizedType, id]
     );
-    return res.json({ id: Number(id), name, slug, type });
+    return res.json({ id: Number(id), name: name.trim(), slug, type: normalizedType });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'A category with that name already exists' });
     logger.error(err);

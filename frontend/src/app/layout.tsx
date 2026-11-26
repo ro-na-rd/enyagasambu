@@ -4,6 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { CurrencyProvider } from '@/context/CurrencyContext';
 import WhatsAppButton from '@/components/WhatsAppButton';
+import ConnectionFailureNotice from '@/components/ConnectionFailureNotice';
 import { SITE_URL } from '@/lib/config';
 
 export const metadata: Metadata = {
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CurrencyProvider>
           {children}
           <WhatsAppButton />
+          <ConnectionFailureNotice />
         </CurrencyProvider>
         </AuthProvider>
         </LanguageProvider>

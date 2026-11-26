@@ -40,7 +40,6 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const [working, setWorking] = useState(false);
   const [connectError, setConnectError] = useState('');
   const [connectSuccess, setConnectSuccess] = useState('');
-  const [sellerPhone, setSellerPhone] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [unlockType, setUnlockType] = useState<'temporary' | 'permanent'>('temporary');
@@ -82,7 +81,6 @@ export default function ListingCard({ listing }: { listing: Listing }) {
     setReferenceId('');
     setConnectError('');
     setConnectSuccess('');
-    setSellerPhone(null);
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollRef.current) clearInterval(pollRef.current);
     if (otpTimerRef.current) clearInterval(otpTimerRef.current);
@@ -116,7 +114,6 @@ export default function ListingCard({ listing }: { listing: Listing }) {
           startOtpCountdown();
         } else if (data.status === 'confirmed') {
           if (pollRef.current) clearInterval(pollRef.current);
-          setSellerPhone(data.sellerPhone);
           setStep('unlocked');
           setUnlockType('permanent');
         } else if (data.status === 'failed') {
@@ -143,7 +140,6 @@ export default function ListingCard({ listing }: { listing: Listing }) {
     try {
       const { data } = await api.post('/contact-access/initiate', { listingId: listing.id, phone: normalizeRwandaPhone(phone) });
       if (data.alreadyUnlocked) {
-        setSellerPhone(data.sellerPhone);
         setStep('unlocked');
         setUnlockType('permanent');
       } else if (data.referenceId) {
@@ -161,8 +157,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
     if (!otpCode.trim() || otpCode.length !== 6) { setConnectError('Please enter the 6-digit code'); return; }
     setWorking(true); setConnectError('');
     try {
-      const { data } = await api.post('/contact-access/verify-otp', { referenceId, code: otpCode.trim() });
-      setSellerPhone(data.sellerPhone);
+      await api.post('/contact-access/verify-otp', { referenceId, code: otpCode.trim() });
       setStep('unlocked');
       setUnlockType('permanent');
       if (otpTimerRef.current) clearInterval(otpTimerRef.current);
@@ -288,7 +283,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
               <span className="truncate">{listing.location || 'Kigali'}</span>
             </p>
             <p className="text-[10px] text-gray-400 font-medium truncate shrink-0 max-w-[45%]">
-              {listing.seller_name}
+              Verified owner
             </p>
           </div>
 
@@ -341,7 +336,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-gray-900 truncate">{listing.title}</p>
-                <p className="text-xs text-gray-500">{listing.seller_name}</p>
+                <p className="text-xs text-gray-500">Verified listing owner</p>
                 <p className="text-xs font-bold mt-0.5" style={{ color: ORG }}>{priceLabel}</p>
               </div>
             </div>
@@ -350,8 +345,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
               <div>
                 <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-5 mb-3 text-center">
                   <CheckCircle size={32} className="mb-2 mx-auto" style={{ color: '#16a34a' }} />
-                  <p className="text-xs font-medium text-gray-600 mb-1">Seller&apos;s contact number</p>
-                  <p className="text-2xl font-extrabold" style={{ color: NAVY }}>{sellerPhone || 'Not provided'}</p>
+                  <p className="text-sm font-bold text-gray-800">Seller contact unlocked</p>
                   {unlockType === 'temporary' ? (
                     <div className="mt-3 inline-flex items-center gap-1.5 bg-white rounded-full px-3 py-1 shadow-sm">
                       <Clock size={14} />

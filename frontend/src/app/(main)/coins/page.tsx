@@ -140,7 +140,13 @@ export default function CoinsPage() {
       {/* Promo code */}
       <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
         <h2 className="text-sm font-semibold text-gray-800 mb-3">Redeem Promo Code</h2>
-        {promoMsg && <p className="text-sm mb-2">{promoMsg}</p>}
+        {promoMsg && (
+          <p className={`text-sm mb-3 rounded-lg border px-3 py-2 ${
+            promoMsg.toLowerCase().includes('invalid') || promoMsg.toLowerCase().includes('expired')
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : 'border-green-200 bg-green-50 text-green-700'
+          }`}>{promoMsg}</p>
+        )}
         <div className="flex gap-2">
           <input
             value={promoCode}
@@ -170,7 +176,7 @@ export default function CoinsPage() {
                 <p className="text-sm text-gray-500 mb-4">
                   Amount: <strong>{formatRWF(selectedPkg.price_rwf)}</strong> via MTN MoMo
                 </p>
-                {momoMsg && <p className="text-red-600 text-sm mb-3">{momoMsg}</p>}
+                {momoMsg && <p className="border border-red-200 bg-red-50 text-red-700 text-sm mb-3 rounded-lg px-3 py-2">{momoMsg}</p>}
                 <label className="block text-sm font-medium text-gray-700 mb-1">Your MTN phone number</label>
                 <input
                   type="tel"

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import type { Lang } from '@/lib/translations';
 import { Search, UserPlus, Star, Heart, Menu, X, Coins, List, Gift, Wrench, LogOut, Home } from '@/lib/icons';
 import { categoryMap } from '@/lib/translations';

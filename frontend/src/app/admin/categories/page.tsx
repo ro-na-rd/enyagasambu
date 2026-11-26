@@ -43,6 +43,7 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState('');
   const [type, setType] = useState('products');
   const [msg, setMsg] = useState<React.ReactNode>('');
+  const [saving, setSaving] = useState(false);
 
   const [fieldCategory, setFieldCategory] = useState<Category | null>(null);
   const [fieldLabel, setFieldLabel] = useState('');
@@ -64,6 +65,11 @@ export default function AdminCategoriesPage() {
       .then(({ data }) => {
         if (active) setCategories(data.categories || []);
       })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const errorMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        setMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> {errorMessage || 'Failed to load categories'}</>);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -73,21 +79,25 @@ export default function AdminCategoriesPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg('');
+    setSaving(true);
     try {
       await api.post('/categories', { name, type });
       setMsg(<><CheckCircle size={14} className="inline" style={{ color: '#2ea043' }} /> Category created</>);
       setName('');
       await loadCategories();
       setShowForm(false);
-    } catch {
-      setMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> Failed to create category</>);
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> {errorMessage || 'Failed to create category'}</>);
+    } finally {
+      setSaving(false);
     }
   };
 
   const startEdit = (c: Category) => {
     setEditing(c);
     setName(c.name);
-    setType(c.type);
+    setType(({ product: 'products', rental_property: 'properties', rental_vehicle: 'vehicles', service: 'services' } as Record<string, string>)[c.type] || c.type);
     setShowForm(true);
     setMsg('');
   };
@@ -96,6 +106,7 @@ export default function AdminCategoriesPage() {
     e.preventDefault();
     if (!editing) return;
     setMsg('');
+    setSaving(true);
     try {
       await api.put(`/categories/${editing.id}`, { name, type });
       setMsg(<><CheckCircle size={14} className="inline" style={{ color: '#2ea043' }} /> Category updated</>);
@@ -103,8 +114,11 @@ export default function AdminCategoriesPage() {
       setEditing(null);
       setShowForm(false);
       setName('');
-    } catch {
-      setMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> Failed to update category</>);
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> {errorMessage || 'Failed to update category'}</>);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -139,6 +153,7 @@ export default function AdminCategoriesPage() {
       setFieldRequired(false);
       const updated = await loadCategories();
       setFieldCategory(updated.find((c) => c.id === fieldCategory.id) || null);
+      setFieldMsg(<><CheckCircle size={14} className="inline" style={{ color: '#2ea043' }} /> Field added successfully</>);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setFieldMsg(<><AlertCircle size={14} className="inline" style={{ color: '#f85149' }} /> {msg || 'Failed to add field'}</>);
@@ -202,7 +217,7 @@ export default function AdminCategoriesPage() {
               </select>
             </div>
             <div className="flex items-end gap-2">
-              <button type="submit"
+              <button type="submit" disabled={saving}
                 className="text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"
                 style={{ background: BRAND.orange }}>{editing ? 'Update' : 'Save'}</button>
               <button type="button" onClick={closeForm}

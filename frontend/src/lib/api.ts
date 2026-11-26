@@ -21,4 +21,14 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (!error.response) {
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('api-connection-error'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

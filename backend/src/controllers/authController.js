@@ -203,7 +203,7 @@ exports.summary = async (req, res) => {
 };
 
 exports.applyPromo = async (req, res) => {
-  const { code } = req.body;
+  const code = typeof req.body.code === 'string' ? req.body.code.trim().toUpperCase() : '';
   if (!code) return res.status(400).json({ message: 'Promo code required' });
 
   const conn = await pool.getConnection();
@@ -211,7 +211,7 @@ exports.applyPromo = async (req, res) => {
     await conn.beginTransaction();
     const [[promo]] = await conn.query(
       'SELECT * FROM promo_codes WHERE code = ? AND (expires_at IS NULL OR expires_at > NOW()) AND uses < max_uses FOR UPDATE',
-      [code.toUpperCase()]
+      [code]
     );
     if (!promo) {
       await conn.rollback();

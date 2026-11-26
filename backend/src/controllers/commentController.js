@@ -7,7 +7,7 @@ exports.getComments = async (req, res) => {
   try {
     const [comments] = await pool.query(
       `SELECT c.id, c.content, c.parent_id, c.created_at,
-              u.id AS user_id, u.name AS user_name
+              u.id AS user_id
        FROM listing_comments c
        JOIN users u ON c.user_id = u.id
        WHERE c.listing_id = ?
@@ -45,7 +45,7 @@ exports.addComment = async (req, res) => {
 
     const [[comment]] = await pool.query(
       `SELECT c.id, c.content, c.parent_id, c.created_at,
-              u.id AS user_id, u.name AS user_name
+              u.id AS user_id
        FROM listing_comments c
        JOIN users u ON c.user_id = u.id
        WHERE c.id = ?`,

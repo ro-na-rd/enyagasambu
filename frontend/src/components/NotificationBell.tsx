@@ -56,7 +56,7 @@ export default function NotificationBell() {
       const next = !prev;
       if (next) {
         api.get('/notifications').then(({ data }) => {
-          setItems(data || []);
+          setItems((data || []).map((item: Notification) => ({ ...item, is_read: true })));
           api.post('/notifications/read-all').catch(() => {});
         }).catch(() => {});
         setCount(0);
@@ -93,16 +93,19 @@ export default function NotificationBell() {
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <span className="text-sm font-bold text-gray-800">Notifications</span>
           </div>
-          <div className="max-h-64 overflow-y-auto">
+          <div className="max-h-72 overflow-y-auto">
             {items.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-8">No notifications yet</p>
             ) : items.map((n) => (
-              <div key={n.id} className="flex items-start gap-3 px-4 py-3 border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
+              <div key={n.id} className={`flex items-start gap-3 px-4 py-3 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition ${n.is_read ? 'bg-white' : 'bg-orange-50/70'}`}>
                 <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${COLORS[n.type] || COLORS.info}`}>
                   {(n.title || '?').charAt(0).toUpperCase()}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-800 truncate">{n.title}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-gray-800 truncate">{n.title}</p>
+                    {!n.is_read && <span className="h-2 w-2 rounded-full bg-orange-500 shrink-0" />}
+                  </div>
                   {n.message && <p className="text-xs text-gray-600 mt-0.5 leading-snug">{n.message}</p>}
                   <p className="text-xs text-gray-400 mt-0.5">{timeAgo(n.created_at)}</p>
                 </div>

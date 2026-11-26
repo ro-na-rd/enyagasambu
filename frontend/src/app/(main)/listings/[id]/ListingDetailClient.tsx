@@ -90,7 +90,6 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
   const [contactError, setContactError] = useState('');
   const [contactSuccess, setContactSuccess] = useState('');
   const [sellerPhone, setSellerPhone] = useState<string | null>(null);
-  const [sellerName, setSellerName] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [boosting, setBoosting] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(0);
@@ -243,7 +242,6 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
         } else if (data.status === 'confirmed') {
           if (pollRef.current) clearInterval(pollRef.current);
           setSellerPhone(data.sellerPhone);
-          setSellerName(data.sellerName);
           setContactStep('unlocked');
         } else if (data.status === 'failed') {
           if (pollRef.current) clearInterval(pollRef.current);
@@ -264,7 +262,6 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
       const { data } = await api.post('/contact-access/initiate', { listingId: parseInt(id), phone: normalizeRwandaPhone(phone) });
       if (data.alreadyUnlocked) {
         setSellerPhone(data.sellerPhone);
-        setSellerName(data.sellerName);
         setContactStep('unlocked');
       } else if (data.referenceId) {
         setReferenceId(data.referenceId);
@@ -283,7 +280,6 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
     try {
       const { data } = await api.post('/contact-access/verify-otp', { referenceId, code: otpCode.trim() });
       setSellerPhone(data.sellerPhone);
-      setSellerName(data.sellerName);
       setContactStep('unlocked');
       if (otpTimerRef.current) clearInterval(otpTimerRef.current);
     } catch (err: unknown) {
@@ -564,11 +560,11 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
                 {comments.map((comment) => (
                   <div key={comment.id} className="flex gap-3 group">
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-gray-600">{comment.user_name.charAt(0).toUpperCase()}</span>
+                      <span className="text-xs font-bold text-gray-600">U</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-semibold text-gray-800">{comment.user_name}</span>
+                        <span className="text-sm font-semibold text-gray-800">Community member</span>
                         <span className="text-xs text-gray-400">{new Date(comment.created_at).toLocaleDateString()}</span>
                         {user && (user.id === comment.user_id) && (
                           <button onClick={() => handleDeleteComment(comment.id)} disabled={deletingCommentId === comment.id}
@@ -705,7 +701,7 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">{T.sellerLabel}</p>
-                <p className="text-sm font-semibold text-gray-800 mt-0.5">{listing.seller_name}</p>
+                <p className="text-sm font-semibold text-gray-800 mt-0.5">Verified listing owner</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Status</p>
@@ -765,8 +761,8 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
                       <CheckCircle size={28} style={{ color: '#059669' }} />
                     </div>
                     <p className="text-sm font-bold text-gray-800 mb-1">Seller Contact Unlocked</p>
-                    {sellerName && <p className="text-xs text-gray-500 mb-2">{sellerName}</p>}
-                    <p className="text-2xl font-extrabold" style={{ color: NAVY }}>{sellerPhone || 'Not provided'}</p>
+                    <p className="text-xs text-gray-500 mb-2">Verified listing owner</p>
+                    <p className="text-2xl font-extrabold" style={{ color: NAVY }}>Contact verified</p>
                     <div className="flex items-center justify-center gap-3 mt-4">
                       {sellerPhone && (
                         <a href={`tel:${sellerPhone}`}

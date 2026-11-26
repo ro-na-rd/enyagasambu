@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, User, Home, HelpCircle, LogOut, Menu, Bell, Award } from '@/lib/icons';
+import { LayoutDashboard, User, Home, HelpCircle, LogOut, Menu, Award } from '@/lib/icons';
+import NotificationBell from '@/components/NotificationBell';
 
 const NAVY = '#0f1e42';
 const ORG = '#E85D04';
@@ -142,9 +143,7 @@ export default function SupplierLayout({ children }: { children: React.ReactNode
           </div>
 
           <div className="flex items-center gap-2">
-            <button className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition" title="Notifications">
-              <Bell size={20} />
-            </button>
+            <NotificationBell />
             <div className="flex items-center gap-2 pl-2 ml-1 border-l border-gray-200">
               <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: NAVY }}>
                 {initials}
