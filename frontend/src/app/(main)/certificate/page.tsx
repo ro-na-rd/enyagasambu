@@ -38,7 +38,7 @@ function BrokerFront({ name, brokerId, district, phone, email, qr, photo }: {
                 <div style={{ fontSize: 7, color: ORG, letterSpacing: 1.5, fontWeight: 700 }}>DIGITAL MARKET PLACE</div>
               </div>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: ORG, letterSpacing: 1, lineHeight: 1 }}>CERTIFIED BROKER</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: ORG, letterSpacing: 1, lineHeight: 1 }}>BROKER CARD</div>
           </div>
           {/* Photo */}
           <div style={{ width: 82, height: 90, borderRadius: 8, overflow: 'hidden', border: `2.5px solid ${ORG}`, background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginRight: 4 }}>
@@ -149,7 +149,7 @@ function PhotoUploadStep({ onPhoto, onSkip }: { onPhoto: (url: string) => void; 
           <Camera size={24} className="text-white" />
         </div>
         <h2 className="text-xl font-bold mb-1" style={{ color: NAVY }}>Upload Profile Photo</h2>
-        <p className="text-sm text-gray-500 mb-6">Your photo will appear on your Certified Broker ID card.</p>
+        <p className="text-sm text-gray-500 mb-6">Your photo will appear on your Broker Card.</p>
         <div
           onClick={() => inputRef.current?.click()}
           onDragOver={e => { e.preventDefault(); setDragging(true); }}
@@ -220,7 +220,7 @@ function CertContent() {
         <div className="flex items-center justify-between px-6 py-3 bg-white border-b shadow-sm">
           <div className="flex items-center gap-2">
             <AppImage src="/assets/logo.png" alt="E-Nyagasambu" className="w-8 h-8 object-contain" />
-            <span className="font-semibold text-sm" style={{ color: NAVY }}>Broker ID Card — Photo Upload</span>
+            <span className="font-semibold text-sm" style={{ color: NAVY }}>Broker Card — Photo Upload</span>
           </div>
           <Link href="/my-listings" className="text-xs text-gray-400 hover:text-gray-600">← My Listings</Link>
         </div>
@@ -244,7 +244,7 @@ function CertContent() {
       {/* Controls */}
       <div className="no-print sticky top-0 z-50 flex flex-wrap gap-3 justify-center items-center py-3 px-4 border-b bg-gray-50 shadow-sm">
         <span className="text-sm font-semibold" style={{ color: NAVY }}>{user.name}</span>
-        <span className="text-xs px-2.5 py-0.5 rounded-full text-white font-bold" style={{ background: NAVY }}>Certified Broker</span>
+        <span className="text-xs px-2.5 py-0.5 rounded-full text-white font-bold" style={{ background: NAVY }}>Broker Card</span>
 
         {/* Print — staff/admin only */}
         {isStaff ? (

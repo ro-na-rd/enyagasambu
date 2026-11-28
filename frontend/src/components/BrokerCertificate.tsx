@@ -53,7 +53,7 @@ function BrokerFront({ name, brokerId, district, phone, email, qr, photo }: {
       <div style={{ position: 'absolute', left: 74, top: 14, fontWeight: 800, fontSize: 18, color: '#fff', lineHeight: 1, letterSpacing: -0.2, fontFamily: "'Literata', serif", whiteSpace: 'nowrap' }}>E-NYAGASAMBU</div>
       <div style={{ position: 'absolute', left: 74, top: 37, fontSize: 9.5, fontWeight: 600, letterSpacing: 1.4, color: ORG, whiteSpace: 'nowrap' }}>DIGITAL MARKET PLACE</div>
 
-      <div style={{ position: 'absolute', left: 74, top: 58, fontSize: 15, fontWeight: 800, letterSpacing: 0.3, color: ORG, whiteSpace: 'nowrap' }}>CERTIFIED BROKER</div>
+      <div style={{ position: 'absolute', left: 74, top: 58, fontSize: 15, fontWeight: 800, letterSpacing: 0.3, color: ORG, whiteSpace: 'nowrap' }}>BROKER CARD</div>
 
       <div style={{ position: 'absolute', left: 25, top: 94, width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <User size={16} color="#ffffff" />

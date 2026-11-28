@@ -27,7 +27,7 @@ const mediaUrl = (value?: string | null) => {
 type CertType = 'ambassador' | 'broker' | 'supplier';
 const CERT_TYPES: { value: CertType; label: string }[] = [
   { value: 'ambassador', label: 'Ambassador Certificates' },
-  { value: 'broker', label: 'Broker Certificates' },
+  { value: 'broker', label: 'Broker Card' },
   { value: 'supplier', label: 'Supplier Certificates' },
 ];
 
@@ -137,7 +137,7 @@ export default function AdminCertificatesPage() {
         ? `<img src="${mediaUrl(c.photo_url)}" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #fff;" />`
         : `<svg width="46" height="46" viewBox="0 0 24 24" fill="#98a1bd"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
 
-      printWin.document.write(`<!DOCTYPE html><html><head><title>Broker Certificate - ${c.cert_no}</title>
+      printWin.document.write(`<!DOCTYPE html><html><head><title>Broker Card - ${c.cert_no}</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Literata:wght@700;900&display=swap');
 body { font-family: 'Poppins', Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; display: flex; flex-direction: column; align-items: center; gap: 20px; }
@@ -198,7 +198,7 @@ body { font-family: 'Poppins', Arial, sans-serif; margin: 0; padding: 20px; back
           <div class="brand-tag">DIGITAL MARKET PLACE</div>
         </div>
       </div>
-      <div class="badge">CERTIFIED BROKER</div>
+      <div class="badge">BROKER CARD</div>
       <div class="name-row">
         <svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
         <span class="name-text">${c.user_name}</span>
