@@ -338,6 +338,25 @@ exports.createListing = async (req, res) => {
       await conn.rollback();
       return res.status(422).json({ message: attributeErrors.join(', ') });
     }
+
+    // Validate key features and included items for phone numbers (anti-bypass)
+    const phonePattern = /(\+?250\s*0?[7]\d{7}|0?7\d{7})/g;
+    const allFeaturesText = [
+      description || '',
+      req.body.key_features || '',
+      req.body.included_items || ''
+    ].join(' ');
+    if (phonePattern.test(allFeaturesText)) {
+      await conn.rollback();
+      return res.status(422).json({ message: 'Phone numbers are not allowed in description, key features, or included items.' });
+    }
+
+    // Store key features and included items as arrays in attributes
+    const keyFeaturesArray = (req.body.key_features || '').split('\n').filter(l => l.trim());
+    const includedItemsArray = (req.body.included_items || '').split('\n').filter(l => l.trim());
+    if (keyFeaturesArray.length > 0) attributes.key_features = keyFeaturesArray;
+    if (includedItemsArray.length > 0) attributes.included_items = includedItemsArray;
+
     const attributesJson = Object.keys(attributes).length ? JSON.stringify(attributes) : null;
 
     const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);

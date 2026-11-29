@@ -129,6 +129,7 @@ export default function Footer() {
                   <a href={l.href} className="text-white/70 transition hover:text-[#E85D04]">{l.label}</a>
                 </li>
               ))}
+              <li className="text-sm text-white/60 italic">Support: 24/7</li>
             </ul>
           </div>
 

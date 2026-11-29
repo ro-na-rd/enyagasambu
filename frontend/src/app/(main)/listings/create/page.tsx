@@ -9,7 +9,7 @@ import api from '@/lib/api';
 import { formatRWF } from '@/lib/currencies';
 import CategoryFieldsInput, { findMissingRequiredField, type CategoryField } from '@/components/CategoryFieldsInput';
 import RwandaPropertyLocation, { isPropertyCategory } from '@/components/RwandaPropertyLocation';
-import { Smartphone, Clock, CheckCircle, Sparkles } from '@/lib/icons';
+import { Smartphone, Clock, CheckCircle, Sparkles, Plus } from '@/lib/icons';
 import { normalizeRwandaPhone, isValidRwandaPhone } from '@/lib/phone';
 
 interface CreateForm {
@@ -20,6 +20,8 @@ interface CreateForm {
   price: string;
   currency: string;
   location: string;
+  key_features: string;
+  included_items: string;
 }
 
 interface Category { id: number; name: string; slug: string; type: string; fields: CategoryField[]; }
@@ -32,6 +34,7 @@ export default function CreateListingPage() {
   const [durationPrices, setDurationPrices] = useState<Record<number, number>>({ 3: 500, 7: 1000, 30: 3500, 60: 6500, 90: 9000, 180: 17000, 365: 32000 });
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const additionalImagesInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [sellerName, setSellerName] = useState('');
   const [sellerPhone, setSellerPhone] = useState('');
@@ -50,6 +53,8 @@ export default function CreateListingPage() {
   const [negotiable, setNegotiable] = useState(false);
   const [attributes, setAttributes] = useState<Record<string, string>>({});
   const [descSections, setDescSections] = useState<Record<string, string>>({});
+  const [keyFeaturesLines, setKeyFeaturesLines] = useState<string[]>([]);
+  const [includedItemsLines, setIncludedItemsLines] = useState<string[]>([]);
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<CreateForm>({
     defaultValues: { listing_type: 'sell', currency: 'RWF' },
   });
@@ -101,6 +106,19 @@ export default function CreateListingPage() {
       if (!val) continue;
       parts.push(`${f.label}:\n${val}`);
     }
+
+    // Key features
+    const featuresLines = keyFeaturesLines.filter(l => l.trim());
+    if (featuresLines.length > 0) {
+      parts.push('Key Features:\n' + featuresLines.map(l => `- ${l.trim()}`).join('\n'));
+    }
+
+    // Included items
+    const itemsLines = includedItemsLines.filter(l => l.trim());
+    if (itemsLines.length > 0) {
+      parts.push('Included Items:\n' + itemsLines.map(l => `- ${l.trim()}`).join('\n'));
+    }
+
     return parts.join('\n\n');
   };
 
@@ -142,6 +160,19 @@ export default function CreateListingPage() {
     setImages(files);
     const urls = files.map((f) => URL.createObjectURL(f));
     setPreviews(urls);
+    e.target.value = '';
+  };
+
+  const handleAdditionalImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const remaining = 6 - images.length;
+    const addedFiles = files.slice(0, remaining);
+    if (files.length > remaining) setError('You can upload up to 6 images.');
+    if (addedFiles.length > 0) {
+      setImages((current) => [...current, ...addedFiles]);
+      setPreviews((current) => [...current, ...addedFiles.map((file) => URL.createObjectURL(file))]);
+    }
+    e.target.value = '';
   };
 
   const onSubmitFree = async (data: CreateForm) => {
@@ -156,6 +187,15 @@ export default function CreateListingPage() {
       setError('Select the Rwanda address for this property.');
       return;
     }
+
+    // Validate key features and included items for phone numbers
+    const phonePattern = /(\+?250\s*0?[7]\d{7}|0?7\d{7})/g;
+    const allFeaturesText = keyFeaturesLines.filter(l => l.trim()).join(' ') + ' ' + includedItemsLines.filter(l => l.trim()).join(' ');
+    if (phonePattern.test(allFeaturesText)) {
+      setError('Phone numbers are not allowed in Key Features or Included Items. Please do not enter phone numbers in these fields.');
+      return;
+    }
+
     setError('');
     data.description = assembleDescription();
     setSubmitError('');
@@ -188,6 +228,19 @@ export default function CreateListingPage() {
     if (!isValidRwandaPhone(sellerPhone)) { setError('Please enter a valid Rwanda phone number (e.g. 0788123456)'); return; }
     const missing = findMissingRequiredField(categoryFields, attributes);
     if (missing) { setError(`${missing.label} is required`); return; }
+    if (isPropertyCategory(selectedCategory) && !data.location?.trim()) {
+      setError('Select the Rwanda address for this property.');
+      return;
+    }
+
+    // Validate key features and included items for phone numbers
+    const phonePattern = /(\+?250\s*0?[7]\d{7}|0?7\d{7})/g;
+    const allFeaturesText = keyFeaturesLines.filter(l => l.trim()).join(' ') + ' ' + includedItemsLines.filter(l => l.trim()).join(' ');
+    if (phonePattern.test(allFeaturesText)) {
+      setError('Phone numbers are not allowed in Key Features or Included Items. Please do not enter phone numbers in these fields.');
+      return;
+    }
+
     setError('');
     data.description = assembleDescription();
     const form = new FormData();
@@ -555,6 +608,32 @@ export default function CreateListingPage() {
             />
           </div>
 
+          {/* Key Features */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Key Features *</label>
+            <p className="text-xs text-gray-500 mb-2">Enter one feature per line</p>
+            <textarea
+              value={keyFeaturesLines.join('\n')}
+              onChange={(e) => setKeyFeaturesLines(e.target.value.split('\n').filter(l => l.trim()))}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none"
+              placeholder="e.g. 128GB storage\n5G support\nWireless charging"
+            />
+          </div>
+
+          {/* Included Items */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Included Items</label>
+            <p className="text-xs text-gray-500 mb-2">Enter one item per line</p>
+            <textarea
+              value={includedItemsLines.join('\n')}
+              onChange={(e) => setIncludedItemsLines(e.target.value.split('\n').filter(l => l.trim()))}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none"
+              placeholder="e.g. Box\nCharger\nWarranty card"
+            />
+          </div>
+
           {categoryFields.length > 0 && (
             <CategoryFieldsInput
               fields={categoryFields}
@@ -699,6 +778,14 @@ export default function CreateListingPage() {
               onChange={handleImages}
               className="text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-orange-50 file:text-[#E85D04] file:font-medium hover:file:bg-orange-100"
             />
+            <input
+              ref={additionalImagesInput}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleAdditionalImages}
+              className="hidden"
+            />
             {previews.length > 0 && (
               <div className="flex gap-2 mt-3 flex-wrap">
                 {previews.map((url, i) => (
@@ -706,6 +793,16 @@ export default function CreateListingPage() {
                     <AppImage src={url} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
                   </div>
                 ))}
+                {previews.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() => additionalImagesInput.current?.click()}
+                    aria-label="Add another image"
+                    className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 text-gray-500 hover:border-[#E85D04] hover:text-[#E85D04] flex items-center justify-center"
+                  >
+                    <Plus size={22} />
+                  </button>
+                )}
               </div>
             )}
           </div>

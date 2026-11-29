@@ -498,6 +498,30 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
             </p>
           </div>
 
+          {/* Key Features */}
+          {listing.attributes?.key_features && listing.attributes.key_features.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3">Key Features</h2>
+              <ul className="list-disc pl-6 text-gray-600 text-sm space-y-1">
+                {listing.attributes.key_features.map((feature: string, i: number) => (
+                  <li key={i}>{feature}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Included Items */}
+          {listing.attributes?.included_items && listing.attributes.included_items.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3">Included Items</h2>
+              <ul className="list-disc pl-6 text-gray-600 text-sm space-y-1">
+                {listing.attributes.included_items.map((item: string, i: number) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {sponsoredListings.length > 0 && (
             <section aria-label="Sponsored adverts" className="mt-6 overflow-hidden rounded-2xl border border-orange-100 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm">
               <div className="flex items-center justify-between gap-4 border-b border-orange-100 px-5 py-3">

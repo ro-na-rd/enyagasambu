@@ -36,7 +36,8 @@ function SupportContent() {
     { icon: <MapPin size={18} />, label: 'Location', value: get('support.location', 'Kigali, Rwanda') },
     { icon: <Phone size={18} />, label: 'Phone', value: get('support.phone', '+250 788 000 000') },
     { icon: <Mail size={18} />, label: 'Email', value: get('support.email', 'support@enyagasambu.rw') },
-    { icon: <Clock size={18} />, label: 'Hours', value: get('support.hours', 'Mon–Fri, 8:00–17:00') },
+    { icon: <Clock size={18} />, label: 'Hours', value: 'Support: 24/7' },
+    { icon: <Clock size={18} />, label: 'Availability', value: 'We accept requests at any hour' },
   ];
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {

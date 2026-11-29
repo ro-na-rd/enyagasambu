@@ -143,9 +143,13 @@ export default function AmbassadorCertificate({
 
               <footer className={styles.signaturesRow}>
                 <div className={styles.signatureCol}>
-                  <svg viewBox="0 0 130 40" className={styles.signatureSvg} fill="none" stroke="#16233f" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-label="Co-Founder &amp; CEO signature">
-                    <path d="M8 30 Q 18 26 28 24 Q 38 22 48 26 Q 58 30 68 24 Q 78 18 88 24 Q 98 30 108 26 Q 118 22 128 24" />
-                  </svg>
+                  <AppImage
+                    src="/assets/ceo-signature.png"
+                    alt="Co-Founder and CEO signature"
+                    width={311}
+                    height={303}
+                    className={styles.signatureImage}
+                  />
                   <div className={styles.signatureLine}></div>
                   <p className={styles.signatureTitle}>Co-Founder &amp; CEO</p>
                   <p className={styles.signatureOrg}>E-Nyagasambu Ltd</p>
@@ -156,9 +160,13 @@ export default function AmbassadorCertificate({
                 </div>
 
                 <div className={styles.signatureCol}>
-                  <svg viewBox="0 0 130 40" className={styles.signatureSvg} fill="none" stroke="#16233f" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-label="Co-Founder &amp; COO signature">
-                    <path d="M8 32 Q 18 30 28 26 Q 38 22 48 26 Q 58 30 68 24 Q 78 18 88 24 Q 98 30 108 26 Q 118 22 128 24" />
-                  </svg>
+                  <AppImage
+                    src="/assets/signatures/coo-signature.png"
+                    alt="Co-Founder and COO signature"
+                    width={183}
+                    height={86}
+                    className={styles.signatureImage}
+                  />
                   <div className={styles.signatureLine}></div>
                   <p className={styles.signatureTitle}>Co-Founder &amp; COO</p>
                   <p className={styles.signatureOrg}>E-Nyagasambu Ltd</p>

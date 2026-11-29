@@ -116,7 +116,21 @@ function AvatarStack({ people, label, accent, count, countLabel, link, linkLabel
   );
 }
 
-function Avatar({ member }: { member: Member }) {
+const ROLE_ABBREVIATIONS: Record<string, string> = {
+  'Chief Executive Officer': 'CEO',
+  'Chief Technology Officer': 'CTO',
+  'Chief Operations Officer': 'COO',
+  'Chief Marketing Officer': 'CMO',
+  'Chief Financial Officer': 'CFO',
+};
+
+function abbreviateRole(role: string): string {
+  return ROLE_ABBREVIATIONS[role] || role;
+}
+
+function Avatar({ member, variant }: { member: Member; variant?: 'leadership' | 'board' }) {
+  const displayTitle = variant === 'leadership' ? abbreviateRole(member.role) : member.role;
+
   return (
     <div className="flex flex-col items-center text-center">
       <div
@@ -138,8 +152,8 @@ function Avatar({ member }: { member: Member }) {
           : member.initials
         }
       </div>
-      <p className="font-bold text-base mb-0.5" style={{ color: '#111827' }}>{member.name}</p>
-      <p className="text-sm text-gray-500 mb-2">{member.role}</p>
+      <p className="text-sm font-semibold uppercase tracking-wider mb-0.5" style={{ color: '#0f1e42' }}>{displayTitle}</p>
+      <p className="font-bold text-base mb-2" style={{ color: '#111827' }}>{member.name}</p>
       <div className="w-0.5 h-5 rounded" style={{ background: '#93c5fd' }} />
     </div>
   );
@@ -155,6 +169,7 @@ function SellerPlans() {
   const [current, setCurrent] = useState<Sub | null>(null);
   const [subscribing, setSubscribing] = useState('');
   const [msg, setMsg] = useState<React.ReactNode>('');
+  const [showCommission, setShowCommission] = useState(false);
 
   useEffect(() => {
     api.get('/subscriptions/plans').then(({ data }) => setPlans(data.plans)).catch(() => {});
@@ -181,6 +196,24 @@ function SellerPlans() {
     premium: 'border-yellow-400',
   };
 
+  const RENT_TIERS = [
+    { range: '0 to 100,000', rate: '10%' },
+    { range: '100,000 to 300,000', rate: '7%' },
+    { range: '300,000 to 600,000', rate: '6%' },
+    { range: '600,000 to 1,000,000', rate: '5%' },
+    { range: '1,000,000 to 5,000,000', rate: '4%' },
+    { range: '5,000,000 and above', rate: '3%' },
+  ];
+
+  const SALES_TIERS = [
+    { range: '0 to 300,000', rate: '5%' },
+    { range: '300,000 to 1,000,000', rate: '4%' },
+    { range: '1,000,000 to 3,000,000', rate: '3%' },
+    { range: '3,000,000 to 5,000,000', rate: '3%' },
+    { range: '5,000,000 to 10,000,000', rate: '2.5%' },
+    { range: '10,000,000 and above', rate: '2%' },
+  ];
+
   return (
     <div className="max-w-4xl mx-auto">
       <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>{T.sellerPlans}</h2>
@@ -195,6 +228,68 @@ function SellerPlans() {
       )}
 
       {msg && <div className="text-sm mb-5 px-4 py-3 bg-gray-50 rounded-lg">{msg}</div>}
+
+      <div className="flex justify-center gap-4 mb-6">
+        <button
+          onClick={() => { }}
+          className="px-6 py-3 text-sm font-semibold rounded-lg transition border-2 border-[#E85D04] text-[#E85D04] hover:bg-[#E85D04] hover:text-white"
+        >
+          Current Seller Plan Standard
+        </button>
+        <button
+          onClick={() => setShowCommission(!showCommission)}
+          className="px-6 py-3 text-sm font-semibold rounded-lg transition border-2 border-[#E85D04] text-[#E85D04] hover:bg-[#E85D04] hover:text-white"
+        >
+          Commissioning Rate Standard
+        </button>
+      </div>
+
+      {showCommission && (
+        <div className="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-200">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Commissioning Rate Standard</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white p-4 rounded-lg border border-gray-100">
+              <h4 className="font-bold text-gray-800 mb-3">RENT</h4>
+              <table className="w-full text-sm text-left">
+                <thead>
+                  <tr className="border-b border-gray-200 mb-2">
+                    <th className="pb-2 font-medium text-gray-600">Amount Range</th>
+                    <th className="pb-2 font-medium text-gray-600 text-right">Rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RENT_TIERS.map((tier, i) => (
+                    <tr key={i} className="border-b border-gray-100 last:border-0">
+                      <td className="py-2 text-gray-600">{tier.range}</td>
+                      <td className="py-2 text-gray-600 text-right font-semibold">{tier.rate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-gray-100">
+              <h4 className="font-bold text-gray-800 mb-3">SALES</h4>
+              <table className="w-full text-sm text-left">
+                <thead>
+                  <tr className="border-b border-gray-200 mb-2">
+                    <th className="pb-2 font-medium text-gray-600">Amount Range</th>
+                    <th className="pb-2 font-medium text-gray-600 text-right">Rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SALES_TIERS.map((tier, i) => (
+                    <tr key={i} className="border-b border-gray-100 last:border-0">
+                      <td className="py-2 text-gray-600">{tier.range}</td>
+                      <td className="py-2 text-gray-600 text-right font-semibold">{tier.rate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-gray-500 italic">Sales 3M to 5M rate is provisional.</p>
+        </div>
+      )}
 
       <div className="grid sm:grid-cols-3 gap-5">
         {plans.map((plan) => (
@@ -319,7 +414,7 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto">
           <h1 className="text-4xl font-extrabold mb-4 leading-tight text-center">{get('about.title', T.aboutTitle)}</h1>
 
-          <div className="text-base opacity-90 leading-relaxed mb-8 space-y-4 text-left">
+          <div className="text-base opacity-90 leading-relaxed mb-8 space-y-4 text-center">
             <p>{get('about.intro_1', T.aboutIntro1)}</p>
             <p>{get('about.intro_2', T.aboutIntro2)}</p>
           </div>
@@ -357,8 +452,22 @@ export default function AboutPage() {
         {/* Our Team Members */}
         <div className="max-w-6xl mx-auto mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12">
-            {LEAD.map(m => <Avatar key={m.name} member={m} />)}
+            {LEAD.map(m => <Avatar key={m.name} member={m} variant="leadership" />)}
           </div>
+        </div>
+      </section>
+
+      {/* ── CORE TEAM ── */}
+      <section className="py-12 px-6 bg-white">
+        <h2 className="text-2xl font-medium text-center mb-4" style={{ color: '#111827' }}>
+          CORE TEAM
+        </h2>
+        <p className="text-sm text-gray-500 text-center mb-10">
+          Core leadership team driving E-Nyagasambu forward
+        </p>
+
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-8 gap-y-12">
+          {LEAD.map(m => <Avatar key={m.name} member={m} variant="leadership" />)}
         </div>
       </section>
 
@@ -372,7 +481,7 @@ export default function AboutPage() {
         </p>
 
         <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12">
-          {BOD.map(m => <Avatar key={m.name} member={m} />)}
+          {BOD.map(m => <Avatar key={m.name} member={m} variant="board" />)}
         </div>
       </section>
 
@@ -420,38 +529,36 @@ export default function AboutPage() {
       </section>
 
       {/* ── Partners ── */}
-      <section className="py-10 px-6 bg-white border-t border-gray-100">
-        <p className="text-xs text-gray-400 text-center mb-6 uppercase tracking-widest font-semibold">{get('about.partners_title', T.aboutPartners)}</p>
-        <div className="flex flex-wrap justify-center items-center gap-8 max-w-4xl mx-auto">
+      <section className="bg-white border-t border-gray-200 px-6 py-4">
+        <p className="text-xs text-gray-400 uppercase tracking-widest mb-3 text-center">{get('about.partners_title', T.aboutPartners)}</p>
+        <div className="flex flex-wrap justify-center items-center gap-6">
           {partners.map(p => (
-            <div key={p.id} className="flex flex-col items-center gap-2 group">
-              <div className="rounded-xl overflow-hidden flex items-center justify-center border border-gray-100 transition group-hover:shadow-lg group-hover:border-gray-200"
-                style={{ width: 120, height: 64, background: '#fff', padding: 8 }}>
+            <div key={p.id} className="flex flex-col items-center gap-1 group">
+              <div className="rounded-lg overflow-hidden flex items-center justify-center border border-gray-100 transition group-hover:shadow-md"
+                style={{ width: 90, height: 48, background: '#fff', padding: 6 }}>
                 {p.logo_url
-                  ? <AppImage src={p.logo_url} alt={p.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', objectPosition: 'center' }} />
-                  : <span className="text-xs font-semibold text-gray-400">{initialsOf(p.name)}</span>}
+                  ? <AppImage src={p.logo_url} alt={p.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                  : <span className="text-[10px] text-gray-400 font-semibold">{initialsOf(p.name)}</span>}
               </div>
-              {p.website_url && (
-                <a href={p.website_url} target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 font-semibold truncate max-w-[120px] text-center hover:text-orange-600 transition">
-                  {p.website_url}
-                </a>
-              )}
+              <span className="text-[10px] text-gray-400 font-semibold">{p.name}</span>
             </div>
           ))}
           {partners.length === 0 && (
-            <div className="flex flex-col items-center gap-2">
-              <div className="rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center"
-                style={{ width: 120, height: 64 }}>
-                <span className="text-xs text-gray-300 font-semibold">Partner</span>
+            <div className="flex flex-col items-center gap-1 group">
+              <div className="rounded-lg overflow-hidden flex items-center justify-center border border-gray-100 transition"
+                style={{ width: 90, height: 48, background: '#fff', padding: 6 }}>
+                <span className="text-[10px] text-gray-300 font-semibold">Partner</span>
               </div>
+              <span className="text-[10px] text-gray-300 font-semibold">Partner</span>
             </div>
           )}
           {Array.from({ length: Math.max(0, 5 - partners.length) }).map((_, i) => (
-            <div key={`slot-${i}`} className="flex flex-col items-center gap-2">
-              <div className="rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center"
-                style={{ width: 120, height: 64 }}>
-                <span className="text-xs text-gray-300 font-semibold">Partner</span>
+            <div key={`slot-${i}`} className="flex flex-col items-center gap-1 group">
+              <div className="rounded-lg overflow-hidden flex items-center justify-center border border-gray-100 transition"
+                style={{ width: 90, height: 48, background: '#fff', padding: 6 }}>
+                <span className="text-[10px] text-gray-300 font-semibold">Partner</span>
               </div>
+              <span className="text-[10px] text-gray-300 font-semibold">Partner</span>
             </div>
           ))}
         </div>
