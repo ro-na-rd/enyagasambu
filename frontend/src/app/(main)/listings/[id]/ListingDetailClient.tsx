@@ -499,7 +499,7 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
           </div>
 
           {/* Key Features */}
-          {listing.attributes?.key_features && listing.attributes.key_features.length > 0 && (
+          {Array.isArray(listing.attributes?.key_features) && listing.attributes.key_features.length > 0 && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6">
               <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3">Key Features</h2>
               <ul className="list-disc pl-6 text-gray-600 text-sm space-y-1">
@@ -511,7 +511,7 @@ export default function ListingDetailClient({ params }: { params: Promise<{ id: 
           )}
 
           {/* Included Items */}
-          {listing.attributes?.included_items && listing.attributes.included_items.length > 0 && (
+          {Array.isArray(listing.attributes?.included_items) && listing.attributes.included_items.length > 0 && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6">
               <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3">Included Items</h2>
               <ul className="list-disc pl-6 text-gray-600 text-sm space-y-1">
