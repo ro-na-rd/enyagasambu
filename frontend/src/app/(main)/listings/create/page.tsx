@@ -2,7 +2,7 @@
 import AppImage from '@/components/AppImage';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -16,7 +16,7 @@ interface CreateForm {
   title: string;
   description: string;
   category_id: string;
-  listing_type: 'sell' | 'rent';
+  listing_type: 'sell' | 'rent' | 'marketing';
   price: string;
   currency: string;
   location: string;
@@ -30,6 +30,7 @@ export default function CreateListingPage() {
   const { T } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
   const [durationPrices, setDurationPrices] = useState<Record<number, number>>({ 3: 500, 7: 1000, 30: 3500, 60: 6500, 90: 9000, 180: 17000, 365: 32000 });
   const [images, setImages] = useState<File[]>([]);
@@ -143,6 +144,14 @@ export default function CreateListingPage() {
         setDurationDays(Object.keys(prices).map(Number).sort((a, b) => a - b)[0]);
       }
     }).catch(() => { });
+    
+    // Pre-select category from URL param
+    const urlCategory = searchParams.get('category');
+    if (urlCategory) {
+      setTimeout(() => {
+        setValue('category_id', urlCategory);
+      }, 100);
+    }
   }, []);
 
   const didPrefillContact = useRef(false);
@@ -583,6 +592,7 @@ export default function CreateListingPage() {
               >
                 <option value="sell">{T.forSale}</option>
                 <option value="rent">{T.forRent}</option>
+                <option value="marketing">{T.forMarketing}</option>
               </select>
             </div>
           </div>

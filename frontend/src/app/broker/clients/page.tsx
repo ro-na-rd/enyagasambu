@@ -306,7 +306,7 @@ export default function BrokerClientsPage() {
                   <label className="block text-xs font-semibold text-gray-500 mb-1">Phone</label>
                   <div className="relative">
                     <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+250 788 000 000" className={`${field} pl-9`} />
+                    <input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+250 781 987 716" className={`${field} pl-9`} />
                   </div>
                 </div>
               </div>

@@ -96,6 +96,7 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
     { label: T.education, href: '/listings?category=education' },
     { label: catLabel('farmer-product', lang), href: '/listings?category=farmer-product' },
     { label: catLabel('supply-chain', lang), href: '/listings?category=supply-chain' },
+    { label: catLabel('land', lang), href: '/listings?category=land' },
   ];
 
   return (
@@ -301,9 +302,10 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
 
             {/* Post to sell — hidden on supply-chain and adverts tabs */}
             {showPostingButton && (
-              <Link href="/listings/create"
+              <Link href={`/listings/create${category ? `?category=${category}` : ''}`}
                 className="text-white text-xs font-semibold px-3 sm:px-4 py-1.5 rounded transition hover:opacity-90 whitespace-nowrap"
-                style={{ background: org }}>
+                style={{ background: org }}
+              >
                 {T.navPosting}
               </Link>
             )}

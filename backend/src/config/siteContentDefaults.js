@@ -34,14 +34,14 @@ module.exports = [
 
   // ── Support ──
   { content_key: 'support.location', section: 'support', label: 'Support · Location', content: 'Kigali, Rwanda' },
-  { content_key: 'support.phone', section: 'support', label: 'Support · Phone', content: '+250 788 000 000' },
+  { content_key: 'support.phone', section: 'support', label: 'Support · Phone', content: '+250 781 987 716' },
   { content_key: 'support.email', section: 'support', label: 'Support · Email', content: 'support@enyagasambu.rw' },
   { content_key: 'support.hours', section: 'support', label: 'Support · Business Hours', content: 'Mon–Fri, 8:00–17:00' },
 
   // ── Footer ──
   { content_key: 'footer.description', section: 'footer', label: 'Footer · Description', content: "Rwanda's premier digital marketplace — buy, sell and connect." },
   { content_key: 'footer.address', section: 'footer', label: 'Footer · Address', content: 'Kigali, Rwanda' },
-  { content_key: 'footer.phone', section: 'footer', label: 'Footer · Phone', content: '0786680301' },
+  { content_key: 'footer.phone', section: 'footer', label: 'Footer · Phone', content: '0781987716' },
   { content_key: 'footer.email', section: 'footer', label: 'Footer · Email', content: 'Enyagasambu@gmail.com' },
   { content_key: 'footer.newsletter_title', section: 'footer', label: 'Footer · Newsletter Title', content: 'Stay in the loop' },
   { content_key: 'footer.newsletter_desc', section: 'footer', label: 'Footer · Newsletter Description', content: 'Get the latest listings and NMO updates straight to your inbox.' },

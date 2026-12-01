@@ -34,7 +34,7 @@ function SupportContent() {
 
   const CONTACT_INFO = [
     { icon: <MapPin size={18} />, label: 'Location', value: get('support.location', 'Kigali, Rwanda') },
-    { icon: <Phone size={18} />, label: 'Phone', value: get('support.phone', '+250 788 000 000') },
+    { icon: <Phone size={18} />, label: 'Phone', value: get('support.phone', '+250 781 987 716') },
     { icon: <Mail size={18} />, label: 'Email', value: get('support.email', 'support@enyagasambu.rw') },
     { icon: <Clock size={18} />, label: 'Hours', value: 'Support: 24/7' },
     { icon: <Clock size={18} />, label: 'Availability', value: 'We accept requests at any hour' },
@@ -216,10 +216,10 @@ function SupportContent() {
         style={{ background: `linear-gradient(135deg, ${NAVY}, ${ORG})` }}>
         <h3 className="text-xl font-semibold mb-3">Need immediate assistance?</h3>
         <p className="text-sm opacity-80 mb-4">Call us directly during business hours</p>
-        <a href="tel:+250788000000"
+        <a href="tel:+250781987716"
           className="inline-flex items-center gap-2 bg-white font-bold px-6 py-2.5 rounded text-sm transition hover:opacity-90"
           style={{ color: NAVY }}>
-          <Phone size={16} /> +250 788 000 000
+          <Phone size={16} /> {get('support.phone', '+250 781 987 716')}
         </a>
       </section>
     </div>

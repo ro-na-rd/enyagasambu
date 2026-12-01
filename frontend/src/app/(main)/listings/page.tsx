@@ -216,7 +216,7 @@ function ListingsContent() {
       ) : (
         /* ─── LISTINGS GRID ─── */
         <div className="flex flex-row gap-6">
-          <aside className="w-56 shrink-0">
+          <aside className="w-56 shrink-0 hidden md:flex">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-16">
               <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
                 <SlidersHorizontal size={16} />
