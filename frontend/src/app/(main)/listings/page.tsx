@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useMemo, useState, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import ListingCard from '@/components/ListingCard';
 import RwandaLocationMap from '@/components/RwandaLocationMap';
@@ -8,7 +8,7 @@ import AppImage from '@/components/AppImage';
 import { useLanguage } from '@/context/LanguageContext';
 import { categoryMap } from '@/lib/translations';
 import Link from 'next/link';
-import { ShoppingCart, Store, List, Car, Wrench, Gavel, Megaphone, Search, SlidersHorizontal, TrendingUp } from '@/lib/icons';
+import { ShoppingCart, Store, List, Car, Wrench, Gavel, Megaphone, Search, SlidersHorizontal, TrendingUp, ChevronRight } from '@/lib/icons';
 
 interface Listing {
   id: number; title: string; price: number | null; price_type: string;
@@ -35,6 +35,7 @@ const typeFilters = [
   { value: '', label: 'All' },
   { value: 'sell', label: 'For Sale' },
   { value: 'rent', label: 'For Rent' },
+  { value: 'marketing', label: 'Marketing' },
 ];
 
 const typeLabels: Record<string, string> = {
@@ -49,6 +50,120 @@ function AdvertImage({ advert }: { advert: Announcement }) {
   return (
     <div className="relative w-full rounded-xl overflow-hidden mb-3" style={{ paddingTop: '60%' }}>
       <AppImage src={advert.image_url} alt={advert.title} className="absolute inset-0 w-full h-full object-cover" />
+    </div>
+  );
+}
+
+// Rwanda location hierarchy data
+const RWANDA_LOCATIONS = {
+  name: 'Rwanda',
+  children: [
+    {
+      name: 'City of Kigali',
+      districts: [],
+    },
+    {
+      name: 'Northern Province',
+      districts: [
+        { name: 'Burera', sectors: ['Bungwe', 'Butaro', 'Cyanika', 'Cyeru', 'Gahunga', 'Gatebe', 'Gitovu', 'Kagogo', 'Kinoni', 'Kinyababa', 'Kinyababa', 'Kinyababa', 'Kinyababa', 'Kinyababa', 'Kinyababa', 'Kinyababa', 'Kinyababa'] },
+        { name: 'Gakenke', sectors: ['Busengo', 'Coko', 'Cyabingo', 'Gakenke', 'Gashenyi', 'Janja', 'Kamubuga', 'Karambo', 'Kivuruga', 'Mataba', 'Minazi', 'Mugunga', 'Muhondo', 'Muyongwe', 'Muzo', 'Nemba', 'Ruli', 'Rusasa', 'Rushashi'] },
+        { name: 'Gicumbi', sectors: ['Bukure', 'Bwisige', 'Byumba', 'Cyumba', 'Giti', 'Kaniga', 'Manyagiro', 'Miyove', 'Kageyo', 'Mukarange', 'Muko', 'Mutete', 'Nyamiyaga', 'Nyankenke', 'Rubaya', 'Rukomo', 'Rushaki', 'Rutare', 'Ruvune', 'Ruvumu', 'Shangasha'] },
+        { name: 'Musanze', sectors: ['Busogo', 'Cyuve', 'Gacaca', 'Gashaki', 'Gataraga', 'Kimonyi', 'Kinigi', 'Muhoza', 'Muko', 'Musanze', 'Nkotsi', 'Nyange', 'Remera', 'Rwaza', 'Shingiro'] },
+        { name: 'Rulindo', sectors: ['Base', 'Burega', 'Bushoki', 'Buyoga', 'Cyinzuzi', 'Cyungo', 'Kinihira', 'Kisaro', 'Masoro', 'Mbogo', 'Murambi', 'Ngoma', 'Ntarabana', 'Rukozo', 'Rusiga', 'Shyorongi', 'Tumba'] },
+      ],
+    },
+    {
+      name: 'Southern Province',
+      districts: [
+        { name: 'Gisagara', sectors: ['Gishubi', 'Kansi', 'Kibilizi', 'Kigembe', 'Mamba', 'Muganza', 'Mugombwa', 'Mukindo', 'Musha', 'Ndora', 'Nyanza', 'Save'] },
+        { name: 'Huye', sectors: ['Gishamvu', 'Huye', 'Karama', 'Kigoma', 'Kinazi', 'Maraba', 'Mbazi', 'Mukura', 'Ngoma', 'Ruhashya', 'Rusatira', 'Rwaniro', 'Simbi', 'Tumba'] },
+        { name: 'Kamonyi', sectors: ['Gacurabwenge', 'Karama', 'Kayenzi', 'Kayumbu', 'Mugina', 'Musambira', 'Ngamba', 'Nyamiyaga', 'Nyarubaka', 'Rugalika', 'Rukoma', 'Runda'] },
+        { name: 'Muhanga', sectors: ['Cyeza', 'Kabacuzi', 'Kibangu', 'Kibangu', 'Kibangu', 'Kibangu', 'Muhanga', 'Mushishiro', 'Nyabinyonyi', 'Nyamiyaga', 'Rongi', 'Rugendabari'] },
+        { name: 'Nyamagabe', sectors: ['Buruhukiro', 'Cyanika', 'Gasaka', 'Gatare', 'Kaduha', 'Kamegeri', 'Kibumbwe', 'Kitabi', 'Mbazi', 'Mugano', 'Musange', 'Musebeya', 'Mushubi', 'Nkomane', 'Tare', 'Uwinkingi'] },
+      ],
+    },
+    {
+      name: 'Eastern Province',
+      districts: [
+        { name: 'Bugesera', sectors: ['Bugesera', 'Gashora', 'Juru', 'Kamabuye', 'Mareba', 'Mayange', 'Musenyi', 'Mwogo', 'Ngeruka', 'Ntarama', 'Nyamata', 'Nyarugenge', 'Rilima', 'Ruhuha', 'Rweru'] },
+        { name: 'Gatsibo', sectors: ['Gasange', 'Gatsibo', 'Gitoki', 'Kabarore', 'Kageyo', 'Kiramo', 'Kiziguro', 'Muhura', 'Murambi', 'Ngarama', 'Nyagihanga', 'Remera', 'Rugarama', 'Rwimbogo'] },
+        { name: 'Kayonza', sectors: ['Gahini', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare', 'Kabare'] },
+        { name: 'Kirehe', sectors: ['Gahara', 'Gatore', 'Kigarama', 'Kigina', 'Kirehe', 'Mahama', 'Mpanga', 'Musaza', 'Mushikiri', 'Nasho', 'Nyamugali', 'Nyarubuye'] },
+        { name: 'Ngoma', sectors: ['Gashanda', 'Jarama', 'Karembo', 'Kazo', 'Kibungo', 'Mugesera', 'Murama', 'Mutenderi', 'Remera', 'Rukira', 'Rukumberi', 'Rurenge', 'Sake', 'Zaza'] },
+        { name: 'Nyagatare', sectors: ['Gatunda', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama', 'Karama'] },
+        { name: 'Rwamagana', sectors: ['Fumbwe', 'Gahengeri', 'Gishari', 'Kabare', 'Karenge', 'Kigabiro', 'Muhazi', 'Munyaga', 'Munyiginya', 'Musha', 'Muyumbu', 'Mwulire', 'Nyakariro', 'Nzige', 'Rubona'] },
+      ],
+    },
+    {
+      name: 'Western Province',
+      districts: [
+        { name: 'Karongi', sectors: ['Bwishyura', 'Gashubi', 'Gishyita', 'Gitesi', 'Mubuga', 'Murambi', 'Murundi', 'Mutuntu', 'Rubengera', 'Rugabano', 'Ruganda', 'Rwankuba', 'Twumba'] },
+        { name: 'Ngororero', sectors: ['Bwira', 'Gatumba', 'Hindiro', 'Kabaya', 'Kageyo', 'Kavumu', 'Matyazo', 'Muhanda', 'Muhororo', 'Ndaro', 'Ngororero', 'Nyange', 'Sovu'] },
+        { name: 'Nyabihu', sectors: ['Bigogwe', 'Jenda', 'Jomba', 'Kabatwa', 'Karago', 'Kintobo', 'Mukamira', 'Muringa', 'Mukara', 'Rambura', 'Rugera', 'Rurembo', 'Shyira'] },
+        { name: 'Nyamasheke', sectors: ['Bushenge', 'Cyato', 'Gikundamvura', 'Kagano', 'Kaniga', 'Karengera', 'Kirambi', 'Kiramo', 'Kirwa', 'Macuba', 'Mahembe', 'Mashaza', 'Matyazo'] },
+        { name: 'Rubavu', sectors: ['Bugeshi', 'Busasamana', 'Cyanzarwe', 'Gisenyi', 'Kanama', 'Kanzenze', 'Mudende', 'Nyakiriba', 'Nyamyumba', 'Nyundo', 'Rubavu', 'Rubavu'] },
+        { name: 'Rusizi', sectors: ['Bugarama', 'Butare', 'Bweyeye', 'Gashonga', 'Giheke', 'Gihundwe', 'Gikundamvura', 'Gitambi', 'Kamembe', 'Muganza', 'Mururu', 'Nkanka', 'Nkombo', 'Nkungu', 'Nyakabuye', 'Nyakarenzo', 'Nzahaha', 'Rwimbogo'] },
+        { name: 'Rutsiro', sectors: ['Boneza', 'Gihango', 'Kigeyo', 'Kivumu', 'Mukura', 'Murunda', 'Musasa', 'Mushonyi', 'Mushubati', 'Nyabirasi', 'Ruhango', 'Rusebeya', 'Rusoro'] },
+      ],
+    },
+  ],
+};
+
+function RwandaLocationTree() {
+  const [expanded, setExpanded] = useState<string[]>([]);
+
+  const toggle = (id: string) => {
+    setExpanded((prev) => (prev.includes(id) ? prev.filter((id) => id !== id) : [...prev, id]));
+  };
+
+  const isExpanded = (id: string) => expanded.includes(id);
+
+  return (
+    <div className="space-y-2">
+      {RWANDA_LOCATIONS.children.map((province) => (
+        <div key={province.name}>
+          <div className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-gray-900 hover:text-[#E85D04]" onClick={() => toggle(`province-${province.name}`)}>
+            <ChevronRight size={12} className={`text-[#E85D04] transition-transform ${isExpanded(`province-${province.name}`) ? 'rotate-90' : ''}`} />
+            {province.name}
+          </div>
+          {isExpanded(`province-${province.name}`) && (
+            <div className="ml-4 space-y-1">
+              {province.districts.map((district) => (
+                <div key={district.name}>
+                  <div className="flex items-center gap-2 cursor-pointer text-xs font-medium text-gray-600 hover:text-[#E85D04]" onClick={() => toggle(`district-${district.name}`)}>
+                    <ChevronRight size={10} className={`text-[#E85D04] transition-transform ${isExpanded(`district-${district.name}`) ? 'rotate-90' : ''}`} />
+                    {district.name}
+                  </div>
+                  {isExpanded(`district-${district.name}`) && (
+                    <div className="ml-4 space-y-1">
+                      {district.sectors.map((sector) => (
+                        <div key={sector} className="ml-4">
+                          <div className="flex items-center gap-1 cursor-pointer text-xs text-gray-600 hover:text-[#E85D04]" onClick={() => toggle(`sector-${sector}`)}>
+                            <ChevronRight size={8} className={`text-[#E85D04] transition-transform ${isExpanded(`sector-${sector}`) ? 'rotate-90' : ''}`} />
+                            {sector}
+                          </div>
+                          {isExpanded(`sector-${sector}`) && (
+                            <div className="ml-3 space-y-1">
+                              <div className="flex items-center gap-1 text-[10px] text-gray-500 italic">
+                                <span className="text-[9px] text-gray-400">Cell:</span>
+                                <span>Cell 1</span>
+                              </div>
+                              <div className="flex items-center gap-1 text-[10px] text-gray-500 italic">
+                                <span className="text-[9px] text-gray-400">Village:</span>
+                                <span>Village 1</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -216,60 +331,73 @@ function ListingsContent() {
       ) : (
         /* ─── LISTINGS GRID ─── */
         <div className="flex flex-row gap-6">
-          <aside className="w-56 shrink-0 hidden md:flex">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-16">
-              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-                <SlidersHorizontal size={16} />
-                <span className="text-sm font-bold text-gray-800">Filters</span>
+          {category === 'supply-chain' ? (
+            /* ─── Location Hierarchy Sidebar ── */
+            <aside className="w-56 shrink-0 hidden md:flex">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-16">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+                  <MapPin size={16} />
+                  <span className="text-sm font-bold text-gray-800">Location</span>
+                </div>
+                <RwandaLocationTree />
               </div>
+            </aside>
+          ) : (
+            <aside className="w-56 shrink-0 hidden md:flex">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-16">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+                  <SlidersHorizontal size={16} />
+                  <span className="text-sm font-bold text-gray-800">Filters</span>
+                </div>
 
-              {currentTab?.key !== 'auction' && (
-                <>
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">{T.type}</h3>
-                  <div className="space-y-0.5 mb-4">
-                    {typeFilters.map(({ value: v, label: l }) => (
-                      <button key={v} onClick={() => setFilter('type', v)}
-                        className={`block w-full text-left text-sm px-3 py-2 rounded-xl transition ${
-                          (type || currentTab?.type || '') === v
+                {currentTab?.key !== 'auction' && (
+                  <>
+                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">{T.type}</h3>
+                    <div className="space-y-0.5 mb-4">
+                      {typeFilters.map(({ value: v, label: l }) => (
+                        <button key={v} onClick={() => setFilter('type', v)}
+                          className={`block w-full text-left text-sm px-3 py-2 rounded-xl transition ${
+                            (type || currentTab?.type || '') === v
+                              ? 'bg-gradient-to-r from-[#E85D04]/10 to-orange-50 text-[#E85D04] font-bold'
+                              : 'hover:bg-gray-50 text-gray-600'
+                          }`}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">{T.category}</h3>
+                <button onClick={() => setFilter('category', '')}
+                  className={`block w-full text-left text-sm px-3 py-2 rounded-xl mb-1 transition ${
+                    !category
+                      ? 'bg-gradient-to-r from-[#E85D04]/10 to-orange-50 text-[#E85D04] font-bold'
+                      : 'hover:bg-gray-50 text-gray-600'
+                  }`}>
+                  {T.all}
+                </button>
+
+                {Object.entries(groupedCategories).map(([typeKey, cats]) => (
+                  <div key={typeKey} className="mb-2">
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mt-3 mb-1 px-1">
+                      {typeLabels[typeKey] || typeKey}
+                    </p>
+                    {cats.map((c) => (
+                      <button key={c.slug} onClick={() => setFilter('category', c.slug)}
+                        className={`block w-full text-left text-sm px-3 py-1.5 rounded-xl mb-0.5 transition ${
+                          category === c.slug
                             ? 'bg-gradient-to-r from-[#E85D04]/10 to-orange-50 text-[#E85D04] font-bold'
                             : 'hover:bg-gray-50 text-gray-600'
                         }`}>
-                        {l}
+                        {categoryMap[c.slug]?.[lang] ?? c.name}
                       </button>
                     ))}
                   </div>
-                </>
-              )}
-
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">{T.category}</h3>
-              <button onClick={() => setFilter('category', '')}
-                className={`block w-full text-left text-sm px-3 py-2 rounded-xl mb-1 transition ${
-                  !category
-                    ? 'bg-gradient-to-r from-[#E85D04]/10 to-orange-50 text-[#E85D04] font-bold'
-                    : 'hover:bg-gray-50 text-gray-600'
-                }`}>
-                {T.all}
-              </button>
-
-              {Object.entries(groupedCategories).map(([typeKey, cats]) => (
-                <div key={typeKey} className="mb-2">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mt-3 mb-1 px-1">
-                    {typeLabels[typeKey] || typeKey}
-                  </p>
-                  {cats.map((c) => (
-                    <button key={c.slug} onClick={() => setFilter('category', c.slug)}
-                      className={`block w-full text-left text-sm px-3 py-1.5 rounded-xl mb-0.5 transition ${
-                        category === c.slug
-                          ? 'bg-gradient-to-r from-[#E85D04]/10 to-orange-50 text-[#E85D04] font-bold'
-                          : 'hover:bg-gray-50 text-gray-600'
-                      }`}>
-                      {categoryMap[c.slug]?.[lang] ?? c.name}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </aside>
+                ))}
+              </div>
+            </aside>
+          )}
 
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
@@ -339,7 +467,7 @@ function ListingsContent() {
                 {totalPages > 1 && (
                   <div className="flex flex-wrap items-center justify-center gap-2 mt-10">
                     <button onClick={() => setPage(1)} disabled={page <= 1}
-                      className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed">First</button>
+                      className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed text-sm">First</button>
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
                       className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed text-sm">‹</button>
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -359,7 +487,7 @@ function ListingsContent() {
                     <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
                       className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed text-sm">›</button>
                     <button onClick={() => setPage(totalPages)} disabled={page >= totalPages}
-                      className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed">Last</button>
+                      className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed text-sm">Last</button>
                   </div>
                 )}
               </>
