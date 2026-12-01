@@ -1,8 +1,9 @@
 'use client';
+export const dynamic = 'force-dynamic';
 import AppImage from '@/components/AppImage';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -30,7 +31,6 @@ export default function CreateListingPage() {
   const { T } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
   const [durationPrices, setDurationPrices] = useState<Record<number, number>>({ 3: 500, 7: 1000, 30: 3500, 60: 6500, 90: 9000, 180: 17000, 365: 32000 });
   const [images, setImages] = useState<File[]>([]);
@@ -146,11 +146,14 @@ export default function CreateListingPage() {
     }).catch(() => { });
     
     // Pre-select category from URL param
-    const urlCategory = searchParams.get('category');
-    if (urlCategory) {
-      setTimeout(() => {
-        setValue('category_id', urlCategory);
-      }, 100);
+    if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlCategory = urlParams.get('category');
+        if (urlCategory) {
+            setTimeout(() => {
+                setValue('category_id', urlCategory);
+            }, 100);
+        }
     }
   }, []);
 
