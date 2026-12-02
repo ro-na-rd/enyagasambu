@@ -78,6 +78,7 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
     { key: 'home', href: '/', label: T.home, icon: <Home size={16} /> },
     { key: 'products', href: '/listings?tab=products', label: T.products },
     { key: 'properties', href: '/listings?tab=properties', label: T.properties },
+    { key: 'land', href: '/listings?category=land', label: catLabel('land', lang) },
     { key: 'rent', href: '/listings?tab=rent', label: T.rent },
     { key: 'vehicles', href: '/listings?tab=vehicles', label: T.vehicles },
     { key: 'services', href: '/listings?tab=services', label: T.services },
@@ -96,7 +97,6 @@ function NavbarView({ pathname, tab, category, registrationOpen }: { pathname: s
     { label: T.education, href: '/listings?category=education' },
     { label: catLabel('farmer-product', lang), href: '/listings?category=farmer-product' },
     { label: catLabel('supply-chain', lang), href: '/listings?category=supply-chain' },
-    { label: catLabel('land', lang), href: '/listings?category=land' },
   ];
 
   return (
