@@ -11,6 +11,7 @@ const { logger } = require('../config/logger');
 const { normalizeRwandaPhone: normalizePhone, isValidRwandaPhone } = require('../utils/phone');
 const { canPostMarketplaceListingForFree } = require('../services/executivePolicyService');
 const { getOrCreateStaffMarketplaceUser } = require('../services/marketplaceUserService');
+const { sendEmail } = require('../services/emailService');
 
 const LISTING_COST = 400;
 const CONNECT_COST = 300;
@@ -45,6 +46,50 @@ async function createRenewalToken(conn, listingId, sellerPhone, expiresAt) {
     [listingId, sellerPhone, token, validFrom, tokenExpiresAt]
   );
   return token;
+}
+
+async function notifyTaxAdvisors(listing) {
+  try {
+    const [advisors] = await pool.query(
+      "SELECT email FROM staff WHERE is_active = 1 AND executive_role = 'Tax Advisory Client Support Specialist' AND email IS NOT NULL AND TRIM(email) != ''"
+    );
+    if (!advisors.length) return;
+
+    const {
+      id, title, description, price, currency, location, listing_type,
+      category_id, sellerName, sellerPhone, expires_at
+    } = listing;
+
+    const priceText = price != null ? `${price} ${currency || 'RWF'}` : 'Not specified';
+    const expiresText = expires_at ? new Date(expires_at).toLocaleString() : 'Not set';
+
+    const subject = `New Marketplace Listing (#${id}) — ${title}`;
+    const html = `
+      <h2>New Marketplace Listing Posted</h2>
+      <p>A new listing has been created on E-Nyagasambu and may require tax advisory review.</p>
+      <table style="border-collapse:collapse" cellpadding="6">
+        <tr><td style="border:1px solid #ccc;"><strong>Listing ID</strong></td><td style="border:1px solid #ccc;">${id}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Title</strong></td><td style="border:1px solid #ccc;">${title}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Description</strong></td><td style="border:1px solid #ccc;">${description || '—'}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Price</strong></td><td style="border:1px solid #ccc;">${priceText}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Type</strong></td><td style="border:1px solid #ccc;">${listing_type || 'sell'}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Location</strong></td><td style="border:1px solid #ccc;">${location || '—'}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Category ID</strong></td><td style="border:1px solid #ccc;">${category_id}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Seller</strong></td><td style="border:1px solid #ccc;">${sellerName}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Seller Phone</strong></td><td style="border:1px solid #ccc;">${sellerPhone || '—'}</td></tr>
+        <tr><td style="border:1px solid #ccc;"><strong>Expires At</strong></td><td style="border:1px solid #ccc;">${expiresText}</td></tr>
+      </table>
+      <p><a href="${process.env.APP_URL || 'http://localhost:5000'}/admin/listings?id=${id}">View in Admin</a></p>
+    `;
+
+    for (const advisor of advisors) {
+      await sendEmail(advisor.email, subject, html).catch((err) => {
+        logger.error('[Tax Advisory Email] failed to ' + advisor.email + ':', err.message);
+      });
+    }
+  } catch (err) {
+    logger.error('[Tax Advisory Email] error:', err.message);
+  }
 }
 
 exports.getListings = async (req, res) => {
@@ -406,6 +451,21 @@ exports.createListing = async (req, res) => {
     if (!isGuest && !isAdmin) {
       notifyUser(userId, 'Listing published', `Your listing "${listingTitle}" is now live on the platform.`, 'listing', `/listings/${result.insertId}`);
     }
+
+    // Notify tax advisory specialists of the new listing (best-effort, never blocks the response)
+    await notifyTaxAdvisors({
+      id: result.insertId,
+      title,
+      description,
+      price,
+      currency,
+      location,
+      listing_type,
+      category_id,
+      sellerName,
+      sellerPhone,
+      expires_at,
+    }).catch(() => {});
 
     return res.status(201).json({
       message: isAdmin ? 'Admin listing created successfully (free, featured, 90-day duration)' : 'Listing created successfully',
