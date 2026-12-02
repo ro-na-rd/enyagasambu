@@ -8,7 +8,7 @@ import AppImage from '@/components/AppImage';
 import { useLanguage } from '@/context/LanguageContext';
 import { categoryMap } from '@/lib/translations';
 import Link from 'next/link';
-import { ShoppingCart, Store, List, Car, Wrench, Gavel, Megaphone, Search, SlidersHorizontal, TrendingUp, ChevronRight } from '@/lib/icons';
+import { ShoppingCart, Store, List, Car, Wrench, Gavel, Megaphone, Search, SlidersHorizontal, TrendingUp, ChevronRight, MapPin } from '@/lib/icons';
 
 interface Listing {
   id: number; title: string; price: number | null; price_type: string;
