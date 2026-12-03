@@ -374,6 +374,59 @@ exports.assign = async (req, res) => {
   }
 };
 
+exports.listNotes = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const [requestRows] = await pool.query('SELECT id, assigned_to FROM advisory_requests WHERE id = ?', [id]);
+    if (!requestRows.length) return res.status(404).json({ message: 'Request not found' });
+    if (!canAccessRequest(req.user, requestRows[0])) {
+      return res.status(403).json({ message: 'You are not authorized to view notes for this request' });
+    }
+    const [notes] = await pool.query(
+      `SELECT an.id, an.body, an.created_at, s.username AS author_name
+       FROM advisor_notes an
+       LEFT JOIN staff s ON s.id = an.author_id
+       WHERE an.request_id = ?
+       ORDER BY an.created_at ASC`,
+      [id]
+    );
+    res.json({ notes: notes.map((n) => ({ ...n, authorName: n.author_name || 'Unknown' })) });
+  } catch (err) {
+    logger.error('[TaxAdvisory] listNotes error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.addNote = async (req, res) => {
+  const { body } = req.body || {};
+  if (!body || String(body).trim().length === 0) {
+    return res.status(400).json({ message: 'Note body is required' });
+  }
+  try {
+    const id = Number(req.params.id);
+    const [requestRows] = await pool.query('SELECT id, assigned_to FROM advisory_requests WHERE id = ?', [id]);
+    if (!requestRows.length) return res.status(404).json({ message: 'Request not found' });
+    if (!isTaxAdvisorySpecialist(req.user) || requestRows[0].assigned_to !== req.user.id) {
+      return res.status(403).json({ message: 'Only the assigned advisor can add notes to this request' });
+    }
+    const [[result]] = await pool.query(
+      `INSERT INTO advisor_notes (request_id, author_id, author_name, body) VALUES (?, ?, ?, ?)`,
+      [id, req.user.id, req.user.username || req.user.id, String(body).trim().slice(0, 2000)]
+    );
+    const [[note]] = await pool.query(
+      `SELECT an.id, an.body, an.created_at, s.username AS author_name
+       FROM advisor_notes an
+       LEFT JOIN staff s ON s.id = an.author_id
+       WHERE an.id = ?`,
+      [result.insertId]
+    );
+    res.status(201).json({ ...note, authorName: note.author_name || 'Unknown' });
+  } catch (err) {
+    logger.error('[TaxAdvisory] addNote error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 exports.downloadDocument = async (req, res) => {
   try {
     const requestId = Number(req.params.id);

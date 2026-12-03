@@ -17,5 +17,7 @@ router.patch('/:id/status', authenticate, ctrl.updateStatus);
 router.patch('/:id/approve', authenticate, requireAdmin, ctrl.approve);
 router.patch('/:id/assign', authenticate, requireAdmin, ctrl.assign);
 router.get('/:id/documents/:docId', authenticate, ctrl.downloadDocument);
+router.get('/:id/notes', authenticate, ctrl.listNotes);
+router.post('/:id/notes', authenticate, ctrl.addNote);
 
 module.exports = router;

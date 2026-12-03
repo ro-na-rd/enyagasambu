@@ -140,6 +140,7 @@ app.use('/api/home-buttons', require('./routes/homeButtons'));
 app.use('/api/location-shares', require('./routes/locationSharing'));
 app.use('/api/support', require('./routes/support'));
 app.use('/api/tax-advisory', require('./routes/taxAdvisory'));
+app.use('/api/tax-advisor', require('./routes/taxAdvisorExport'));
 app.use('/api/stats', require('./routes/stats'));
   app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/donations', require('./routes/donations'));
