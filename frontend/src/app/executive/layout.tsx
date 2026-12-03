@@ -29,6 +29,7 @@ interface NavItem {
 
 const EXECUTIVE_ROLES = ['CEO', 'CIO', 'CTO', 'COO', 'CMO', 'CFO'];
 const STAFF_MANAGEMENT_ROLES = ['CEO', 'CIO', 'CTO', 'COO'];
+const TAX_ADVISOR_ROLE = 'Tax Advisory Client Support Specialist';
 
 const getNavItems = (executiveRole?: string): NavItem[] => {
   const allItems: NavItem[] = [
@@ -38,6 +39,7 @@ const getNavItems = (executiveRole?: string): NavItem[] => {
     { href: '/executive/coo', icon: <Settings size={18} />, label: 'COO Dashboard', roles: ['COO'] },
     { href: '/executive/cmo', icon: <DollarSign size={18} />, label: 'CMO Dashboard', roles: ['CMO'] },
     { href: '/executive/cfo', icon: <DollarSign size={18} />, label: 'CFO Dashboard', roles: ['CFO'] },
+    { href: '/executive/tax-advisor', icon: <FileText size={18} />, label: 'Tax Advisory', roles: [TAX_ADVISOR_ROLE] },
     { href: '/listings/create', icon: <Plus size={18} />, label: 'Post Listing', roles: EXECUTIVE_ROLES },
     { href: '/executive/audit', icon: <FileText size={18} />, label: 'Audit Log', roles: EXECUTIVE_ROLES },
     { href: '/executive/approvals', icon: <CheckCircle size={18} />, label: 'Approvals', roles: EXECUTIVE_ROLES },
@@ -77,10 +79,11 @@ export default function ExecutiveLayout({ children }: { children: React.ReactNod
       COO: '/executive/coo',
       CMO: '/executive/cmo',
       CFO: '/executive/cfo',
+      [TAX_ADVISOR_ROLE]: '/executive/tax-advisor',
     };
     if (pathname.startsWith('/executive/ceo/staff') && STAFF_MANAGEMENT_ROLES.includes(user.executive_role)) return;
     const path = pathname.split('/')[2];
-    if (path && ['ceo', 'cio', 'coo', 'cmo', 'cfo'].includes(path)) {
+    if (path && ['ceo', 'cio', 'coo', 'cmo', 'cfo', 'tax-advisor'].includes(path)) {
       const allowed = roleHub[user.executive_role];
       if (allowed && !pathname.startsWith(allowed)) {
         router.replace(allowed);
