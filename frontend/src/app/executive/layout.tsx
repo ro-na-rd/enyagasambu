@@ -61,7 +61,7 @@ export default function ExecutiveLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (!loading && !user && !isLoginPage) router.replace('/login');
-    if (!loading && user && !['admin', 'staff'].includes(user.role) && !isLoginPage) {
+    if (!loading && user && !['admin', 'staff', 'moderator'].includes(user.role) && !isLoginPage) {
       router.replace('/login');
     }
   }, [user, loading, router, isLoginPage]);

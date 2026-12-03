@@ -74,9 +74,11 @@ export default function LoginPage() {
     const execRedirects: Record<string, string> = {
       CEO: '/executive/ceo',
       CIO: '/executive/cio',
+      CTO: '/executive/cio',
       COO: '/executive/coo',
       CMO: '/executive/cmo',
       CFO: '/executive/cfo',
+      'Tax Advisory Client Support Specialist': '/executive/tax-advisor',
     };
     const execOverride = user.executive_role ? execRedirects[user.executive_role] : null;
     const roleRedirects: Record<string, string> = {
@@ -147,6 +149,7 @@ export default function LoginPage() {
         COO: '/executive/coo',
         CMO: '/executive/cmo',
         CFO: '/executive/cfo',
+        'Tax Advisory Client Support Specialist': '/executive/tax-advisor',
       };
       const resUser = (res as { user?: { role?: string; executive_role?: string } }).user;
       const execOverride = resUser?.executive_role ? execRedirects[resUser.executive_role] : null;
