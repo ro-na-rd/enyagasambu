@@ -301,7 +301,7 @@ exports.approve = async (req, res) => {
   try {
     await conn.beginTransaction();
     const id = Number(req.params.id);
-    const [[request]] = await conn.query('SELECT id, reference, full_name, status, approved_at FROM advisory_requests WHERE id = ? FOR UPDATE', [id]);
+    const [[request]] = await conn.query('SELECT id, reference, full_name, status, approved_at, assigned_to FROM advisory_requests WHERE id = ? FOR UPDATE', [id]);
     if (!request) {
       await conn.rollback();
       return res.status(404).json({ message: 'Request not found' });
@@ -309,6 +309,10 @@ exports.approve = async (req, res) => {
     if (request.approved_at) {
       await conn.rollback();
       return res.status(409).json({ message: 'This request has already been approved' });
+    }
+    if (request.assigned_to) {
+      await conn.rollback();
+      return res.status(409).json({ message: 'This request has already been assigned to a tax advisory specialist' });
     }
     const [[specialist]] = await conn.query(
       'SELECT id, username FROM staff WHERE id = ? AND is_active = 1 AND executive_role = ?',
@@ -358,8 +362,11 @@ exports.assign = async (req, res) => {
   }
   try {
     const id = Number(req.params.id);
-    const [rows] = await pool.query('SELECT status FROM advisory_requests WHERE id = ?', [id]);
+    const [rows] = await pool.query('SELECT status, assigned_to FROM advisory_requests WHERE id = ?', [id]);
     if (!rows.length) return res.status(404).json({ message: 'Request not found' });
+    if (rows[0].assigned_to && rows[0].assigned_to !== staffId) {
+      return res.status(409).json({ message: 'This request is already assigned to another tax advisory specialist' });
+    }
     const [staff] = await pool.query('SELECT id FROM staff WHERE id = ? AND is_active = 1', [staffId]);
     if (!staff.length) return res.status(400).json({ message: 'Active staff member not found' });
     await pool.query('UPDATE advisory_requests SET assigned_to = ? WHERE id = ?', [staffId, id]);
