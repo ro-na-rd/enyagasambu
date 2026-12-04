@@ -7,7 +7,6 @@ const V = require('../utils/taxAdvisoryValidation');
 
 const POLICY_VERSION = 'v1.0';
 const TAX_ADVISORY_SPECIALIST_ROLE = 'Tax Advisory Client Support Specialist';
-const SPECIALIST_STATUSES = ['approved', 'awaiting_documents', 'scheduled', 'in_progress', 'resolved', 'closed'];
 
 function isTaxAdvisorySpecialist(user) {
   return user?.is_staff === true && user.executive_role === TAX_ADVISORY_SPECIALIST_ROLE;
@@ -274,9 +273,6 @@ exports.updateStatus = async (req, res) => {
     const [rows] = await pool.query('SELECT status, assigned_to FROM advisory_requests WHERE id = ?', [id]);
     if (!rows.length) return res.status(404).json({ message: 'Request not found' });
     if (!canAccessRequest(req.user, rows[0])) return res.status(403).json({ message: 'You are not assigned to this request' });
-    if (isTaxAdvisorySpecialist(req.user) && !SPECIALIST_STATUSES.includes(status)) {
-      return res.status(400).json({ message: 'Specialists can only use approved workflow statuses' });
-    }
     const previous = rows[0].status;
     await pool.query('UPDATE advisory_requests SET status = ? WHERE id = ?', [status, id]);
     await pool.query(

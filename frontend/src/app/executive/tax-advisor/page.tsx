@@ -262,6 +262,8 @@ export default function TaxAdvisorDashboardPage() {
                           style={{ color: req.status === 'resolved' || req.status === 'closed' ? '#6e7781' : '#1a1a1a' }}>
                           <option value="new">New</option>
                           <option value="under_review">Under Review</option>
+                          <option value="awaiting_documents">Awaiting Documents</option>
+                          <option value="scheduled">Scheduled</option>
                           <option value="in_progress">In Progress</option>
                           <option value="resolved">Resolved</option>
                           <option value="closed">Closed</option>
