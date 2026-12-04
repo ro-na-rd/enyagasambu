@@ -15,6 +15,7 @@ interface Request {
   urgency: string;
   status: string;
   services: string[];
+  assigned_to?: number | null;
   assigned_to_name?: string;
   approved_at?: string | null;
   created_at: string;
