@@ -114,7 +114,7 @@ const STATUS_STYLE: Record<string, string> = {
   closed: 'bg-gray-100 text-gray-700',
 };
 
-const YES_NO_STYLE: Record<boolean, string> = {
+const YES_NO_STYLE: Record<string, string> = {
   true: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
   false: 'bg-gray-50 text-gray-600 border border-gray-100',
 };
@@ -122,8 +122,9 @@ const YES_NO_STYLE: Record<boolean, string> = {
 export default function TaxAdvisoryDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const [id, setId] = useState<string>('');
   const [request, setRequest] = useState<TaxRequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -133,11 +134,12 @@ export default function TaxAdvisoryDetailPage({
   const [newStatus, setNewStatus] = useState<string>('');
   const [message, setMessage] = useState('');
 
-  const fetchRequest = useCallback(async () => {
+  const fetchRequest = useCallback(async (requestId: string) => {
+    if (!requestId) return;
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get(`/tax-advisory/${Number(params.id)}`);
+      const { data } = await api.get(`/tax-advisory/${Number(requestId)}`);
       setRequest(data as TaxRequestDetail);
       setNewStatus(data.status);
     } catch (err: unknown) {
@@ -148,11 +150,18 @@ export default function TaxAdvisoryDetailPage({
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, []);
 
   useEffect(() => {
-    fetchRequest();
-  }, [fetchRequest]);
+    params.then((p) => {
+      setId(p.id);
+    });
+  }, [params]);
+
+  useEffect(() => {
+    if (!id) return;
+    fetchRequest(id);
+  }, [id, fetchRequest]);
 
   const updateStatus = async () => {
     if (!request) return;
@@ -160,8 +169,8 @@ export default function TaxAdvisoryDetailPage({
     setError('');
     try {
       await api.patch(`/tax-advisory/${request.id}/status`, { status: newStatus });
-      setMessage(`Status updated to ${newStatus.replace(/_/g, ' ')}.`);
-      await fetchRequest();
+      setMessage(`Status updated to ${(newStatus || 'new').replace(/_/g, ' ')}.`);
+      await fetchRequest(String(request.id));
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -177,7 +186,7 @@ export default function TaxAdvisoryDetailPage({
     setSavingNote(true);
     setError('');
     try {
-      const { data } = await api.post(`/tax-advisory/${Number(params.id)}/notes`, {
+      const { data } = await api.post(`/tax-advisory/${Number(id)}/notes`, {
         body: noteText.trim(),
       });
       setRequest((prev) =>
@@ -256,11 +265,11 @@ export default function TaxAdvisoryDetailPage({
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[request.status] || STATUS_STYLE.new}`}
         >
-          {request.status.replace(/_/g, ' ')}
+          {(request?.status || 'new').replace(/_/g, ' ')}
         </span>
         {request.urgency && (
           <span className="text-xs font-medium" style={{ color: request.urgency === 'urgent' ? '#f85149' : '#6e7781' }}>
-            Urgency: {request.urgency.replace(/_/g, ' ')}
+            Urgency: {(request.urgency || 'general').replace(/_/g, ' ')}
           </span>
         )}
         <span className="text-xs text-gray-500">Assigned to: {request.assigned_to_name || 'Not assigned'}</span>
@@ -388,7 +397,7 @@ export default function TaxAdvisoryDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase">Services</p>
-            <p className="text-sm text-gray-700">{request.services.map((s) => s.replace(/_/g, ' ')).join(', ') || '—'}</p>
+            <p className="text-sm text-gray-700">{(request?.services ?? []).map((s) => (typeof s === 'string' ? s : String((s as { service?: string })?.service || ''))).map((s) => String(s || '').replace(/_/g, ' ')).join(', ') || '—'}</p>
           </div>
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase">Tax period</p>
@@ -426,9 +435,9 @@ export default function TaxAdvisoryDetailPage({
         {[['rra_registered', 'Registered with RRA'], ['has_tin', 'Has TIN'], ['vat_registered', 'VAT registered'], ['paye_registered', 'PAYE registered'], ['declarations_current', 'Declarations current'], ['unpaid_taxes', 'Unpaid taxes']].map(([key, label]) => {
           const val = (request as any)[key];
           return (
-            <div key={key} className="rounded-lg p-3 text-center border" style={{ borderColor: YES_NO_STYLE[val ?? false].replace('bg-', 'border-') }}>
+            <div key={key} className="rounded-lg p-3 text-center border" style={{ borderColor: YES_NO_STYLE[String(val ? true : false)].replace('bg-', 'border-') }}>
               <p className="text-[10px] font-bold text-gray-500 uppercase">{label}</p>
-              <span className={`text-xs font-bold ${YES_NO_STYLE[val ?? false]}`}>{val ? 'Yes' : 'No'}</span>
+              <span className={`text-xs font-bold ${YES_NO_STYLE[String(val ? true : false)]}`}>{val ? 'Yes' : 'No'}</span>
             </div>
           );
         })}
@@ -436,12 +445,12 @@ export default function TaxAdvisoryDetailPage({
 
       {/* Documents */}
       <div className="rounded-xl border border-gray-100 p-5">
-        <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">Documents ({request.documents.length})</h3>
-        {request.documents.length === 0 ? (
+        <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">Documents ({request.documents?.length || 0})</h3>
+        {(request.documents?.length || 0) === 0 ? (
           <p className="text-sm text-gray-500">No documents uploaded.</p>
         ) : (
           <ul className="space-y-2 text-sm">
-            {request.documents.map((d) => (
+            {request.documents?.map((d) => (
               <li key={d.id} className="flex items-center justify-between p-2 rounded bg-gray-50">
                 <span className="text-gray-700">{d.filename}</span>
                 <span className="text-[10px] text-gray-500">{d.sizeLabel} &bull; {d.mimeType}</span>
@@ -456,7 +465,7 @@ export default function TaxAdvisoryDetailPage({
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-bold text-gray-500 uppercase">Advisor notes (internal)</h3>
         </div>
-        {request.advisor_notes.length === 0 ? (
+        {(request.advisor_notes?.length || 0) === 0 ? (
           <p className="text-sm text-gray-500 italic">No notes recorded yet.</p>
         ) : (
           <ul className="space-y-3">
@@ -490,17 +499,17 @@ export default function TaxAdvisoryDetailPage({
       {/* Status history */}
       <div className="rounded-xl border border-gray-100 p-5">
         <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">Status history</h3>
-        {request.history.length === 0 ? (
+        {(request.history?.length || 0) === 0 ? (
           <p className="text-sm text-gray-500">No history recorded.</p>
         ) : (
           <ul className="space-y-2 text-sm">
-            {request.history.map((h) => (
+            {request.history?.map((h) => (
               <li key={h.created_at} className="flex items-center justify-between p-2 rounded bg-gray-50">
                 <span className="text-gray-700">
                   {new Date(h.created_at).toLocaleString()}
                 </span>
                 <span className="text-[10px] text-gray-500">
-                  {(h.from_status || 'new').replace(/_/g, ' ')} &rarr; {h.to_status}
+                  {(h.from_status || 'new').replace(/_/g, ' ')} &rarr; {(h.to_status || '').replace(/_/g, ' ')}
                 </span>
               </li>
             ))}

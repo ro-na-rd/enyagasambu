@@ -61,7 +61,7 @@ export default function TaxAdvisorDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get('/api/tax-advisory');
+      const { data } = await api.get('/tax-advisory');
       const list = (data || []) as TaxRequest[];
       setRequests(list);
 
@@ -89,7 +89,7 @@ export default function TaxAdvisorDashboardPage() {
   const updateStatus = async (requestId: number, status: string) => {
     setUpdating(prev => new Set([...prev, requestId]));
     try {
-      await api.patch(`/api/tax-advisory/${requestId}/status`, { status });
+      await api.patch(`/tax-advisory/${requestId}/status`, { status });
       await fetchRequests();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update status';
