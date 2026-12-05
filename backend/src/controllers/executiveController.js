@@ -132,6 +132,41 @@ exports.getCEODashboard = async (req, res) => {
        ORDER BY lr.created_at DESC LIMIT 8`
     );
 
+    const [taxAdvisoryRows] = await pool.query(
+      `SELECT r.id, r.reference, r.full_name AS clientName, r.status, r.created_at AS createdAt,
+              r.updated_at AS updatedAt, assignee.username AS advisorName
+       FROM advisory_requests r
+       INNER JOIN staff assignee ON assignee.id = r.assigned_to
+       WHERE r.assigned_to IS NOT NULL
+         AND r.updated_at >= COALESCE(?, '1970-01-01')
+         AND r.updated_at < DATE_ADD(COALESCE(?, CURDATE()), INTERVAL 1 DAY)
+       ORDER BY r.updated_at DESC, r.created_at DESC
+       LIMIT 8`,
+      df.params
+    );
+    const requestIds = taxAdvisoryRows.map((request) => request.id);
+    const taxAdvisoryHistoryByRequest = new Map();
+    if (requestIds.length) {
+      const [historyRows] = await pool.query(
+        `SELECT h.request_id AS requestId, h.from_status AS fromStatus, h.to_status AS toStatus,
+                h.note, h.created_at AS createdAt, changedBy.username AS changedByName
+         FROM advisory_request_status_history h
+         LEFT JOIN staff changedBy ON changedBy.id = h.changed_by
+         WHERE h.request_id IN (?)
+         ORDER BY h.created_at ASC, h.id ASC`,
+        [requestIds]
+      );
+      for (const entry of historyRows) {
+        const history = taxAdvisoryHistoryByRequest.get(entry.requestId) || [];
+        history.push(entry);
+        taxAdvisoryHistoryByRequest.set(entry.requestId, history);
+      }
+    }
+    const taxAdvisoryRequests = taxAdvisoryRows.map((request) => ({
+      ...request,
+      history: taxAdvisoryHistoryByRequest.get(request.id) || [],
+    }));
+
     const alerts = await computeAlerts();
 
     return res.json({
@@ -144,6 +179,7 @@ exports.getCEODashboard = async (req, res) => {
       subscriptions,
       coins: { totalSold: coinsSold, totalUsed: coinsUsed, revenue: coinRevenue },
       reports: recentReports,
+      taxAdvisoryRequests,
       alerts
     });
   } catch (err) {

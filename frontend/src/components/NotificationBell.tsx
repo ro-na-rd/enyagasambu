@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { Bell } from '@/lib/icons';
 
@@ -19,6 +20,7 @@ const COLORS: Record<string, string> = {
   alert: 'bg-red-100 text-red-700',
   support: 'bg-purple-100 text-purple-700',
   reward: 'bg-amber-100 text-amber-700',
+  'tax-advisory': 'bg-orange-100 text-orange-700',
   info: 'bg-gray-100 text-gray-600',
 };
 
@@ -96,8 +98,9 @@ export default function NotificationBell() {
           <div className="max-h-72 overflow-y-auto">
             {items.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-8">No notifications yet</p>
-            ) : items.map((n) => (
-              <div key={n.id} className={`flex items-start gap-3 px-4 py-3 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition ${n.is_read ? 'bg-white' : 'bg-orange-50/70'}`}>
+            ) : items.map((n) => {
+              const itemClass = `flex items-start gap-3 px-4 py-3 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition ${n.is_read ? 'bg-white' : 'bg-orange-50/70'}`;
+              const content = <>
                 <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${COLORS[n.type] || COLORS.info}`}>
                   {(n.title || '?').charAt(0).toUpperCase()}
                 </span>
@@ -109,8 +112,13 @@ export default function NotificationBell() {
                   {n.message && <p className="text-xs text-gray-600 mt-0.5 leading-snug">{n.message}</p>}
                   <p className="text-xs text-gray-400 mt-0.5">{timeAgo(n.created_at)}</p>
                 </div>
-              </div>
-            ))}
+              </>;
+              return n.link ? (
+                <Link key={n.id} href={n.link} className={itemClass} onClick={() => setOpen(false)}>
+                  {content}
+                </Link>
+              ) : <div key={n.id} className={itemClass}>{content}</div>;
+            })}
           </div>
         </div>
       )}

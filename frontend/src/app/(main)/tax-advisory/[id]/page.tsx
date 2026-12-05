@@ -3,11 +3,6 @@ import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import ExportButtons from '@/components/ExportButtons';
 
-const BRAND = {
-  navy: '#0f1e42',
-  orange: '#E85D04',
-};
-
 interface TaxRequestDetail {
   id: number;
   reference: string;
@@ -103,6 +98,23 @@ interface TaxRequestDetail {
   }>;
 }
 
+type ComplianceField =
+  | 'rra_registered'
+  | 'has_tin'
+  | 'vat_registered'
+  | 'paye_registered'
+  | 'declarations_current'
+  | 'unpaid_taxes';
+
+const COMPLIANCE_FIELDS: Array<[ComplianceField, string]> = [
+  ['rra_registered', 'Registered with RRA'],
+  ['has_tin', 'Has TIN'],
+  ['vat_registered', 'VAT registered'],
+  ['paye_registered', 'PAYE registered'],
+  ['declarations_current', 'Declarations current'],
+  ['unpaid_taxes', 'Unpaid taxes'],
+];
+
 const STATUS_STYLE: Record<string, string> = {
   new: 'bg-blue-100 text-blue-700',
   under_review: 'bg-amber-100 text-amber-700',
@@ -136,10 +148,9 @@ export default function TaxAdvisoryDetailPage({
 
   const fetchRequest = useCallback(async (requestId: string) => {
     if (!requestId) return;
-    setLoading(true);
-    setError('');
     try {
       const { data } = await api.get(`/tax-advisory/${Number(requestId)}`);
+      setError('');
       setRequest(data as TaxRequestDetail);
       setNewStatus(data.status);
     } catch (err: unknown) {
@@ -160,7 +171,10 @@ export default function TaxAdvisoryDetailPage({
 
   useEffect(() => {
     if (!id) return;
-    fetchRequest(id);
+    const timer = window.setTimeout(() => {
+      void fetchRequest(id);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [id, fetchRequest]);
 
   const updateStatus = async () => {
@@ -432,8 +446,8 @@ export default function TaxAdvisoryDetailPage({
 
       {/* Compliance status */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {[['rra_registered', 'Registered with RRA'], ['has_tin', 'Has TIN'], ['vat_registered', 'VAT registered'], ['paye_registered', 'PAYE registered'], ['declarations_current', 'Declarations current'], ['unpaid_taxes', 'Unpaid taxes']].map(([key, label]) => {
-          const val = (request as any)[key];
+        {COMPLIANCE_FIELDS.map(([key, label]) => {
+          const val = request[key];
           return (
             <div key={key} className="rounded-lg p-3 text-center border" style={{ borderColor: YES_NO_STYLE[String(val ? true : false)].replace('bg-', 'border-') }}>
               <p className="text-[10px] font-bold text-gray-500 uppercase">{label}</p>

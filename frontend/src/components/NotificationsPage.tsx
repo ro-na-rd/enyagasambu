@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Bell } from '@/lib/icons';
 import api from '@/lib/api';
 
@@ -19,6 +20,7 @@ const COLORS: Record<string, string> = {
   alert: 'bg-red-100 text-red-700',
   support: 'bg-purple-100 text-purple-700',
   reward: 'bg-amber-100 text-amber-700',
+  'tax-advisory': 'bg-orange-100 text-orange-700',
   info: 'bg-gray-100 text-gray-600',
 };
 
@@ -103,8 +105,9 @@ export default function NotificationsPage({ title, subtitle, emptyText, onRead, 
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          {items.map((n) => (
-            <div key={n.id} className={`flex items-start gap-3 px-5 py-4 border-b border-gray-100 last:border-b-0 transition ${n.is_read ? 'bg-white' : 'bg-orange-50/60'}`}>
+          {items.map((n) => {
+            const itemClass = `flex items-start gap-3 px-5 py-4 border-b border-gray-100 last:border-b-0 transition hover:bg-gray-50 ${n.is_read ? 'bg-white' : 'bg-orange-50/60'}`;
+            const content = <>
               <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${COLORS[n.type] || COLORS.info}`}>
                 {(n.title || '?').charAt(0).toUpperCase()}
               </span>
@@ -116,8 +119,11 @@ export default function NotificationsPage({ title, subtitle, emptyText, onRead, 
                 {n.message && <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>}
                 <p className="text-xs text-gray-400 mt-1">{timeAgo(n.created_at)}</p>
               </div>
-            </div>
-          ))}
+            </>;
+            return n.link ? (
+              <Link key={n.id} href={n.link} className={itemClass}>{content}</Link>
+            ) : <div key={n.id} className={itemClass}>{content}</div>;
+          })}
         </div>
       )}
     </div>

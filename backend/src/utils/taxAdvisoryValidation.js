@@ -32,7 +32,7 @@ const BUSINESS_TYPES = ['individual_enterprise', 'partnership', 'company', 'non_
 const ISSUE_STAGES = ['new', 'ongoing'];
 const PENDING_MATTERS = ['none', 'audit', 'assessment', 'penalty', 'objection', 'appeal'];
 const DISPUTE_KINDS = ['none', 'disagreement', 'penalty', 'audit', 'compliance_risk'];
-const REQUEST_STATUSES = ['new', 'under_review', 'awaiting_documents', 'scheduled', 'in_progress', 'resolved', 'closed'];
+const REQUEST_STATUSES = ['new', 'under_review', 'approved', 'awaiting_documents', 'scheduled', 'in_progress', 'resolved', 'closed'];
 const RECORD_TYPES = [
   'monthly_quarterly_records',
   'sales_purchases',

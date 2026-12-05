@@ -38,6 +38,16 @@ interface CEOStats {
   coins: { totalSold: number; totalUsed: number; revenue: number };
   alerts: { id: string; type: 'payment' | 'support' | 'report' | 'system'; message: string; severity: 'low' | 'medium' | 'high'; createdAt: string }[];
   reports: { id: string; listingTitle: string; reporterName: string; reason: string; status: string; createdAt: string }[];
+  taxAdvisoryRequests: {
+    id: number;
+    reference: string;
+    clientName: string;
+    advisorName: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    history: { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string; changedByName: string | null }[];
+  }[];
 }
 
 export default function CEODashboardPage() {
@@ -225,6 +235,16 @@ export default function CEODashboardPage() {
     low: { bg: 'rgba(88,166,255,0.06)', border: 'rgba(88,166,255,0.2)', icon: <Info size={14} style={{ color: '#58a6ff' }} /> },
   };
 
+  const taxStatusStyles: Record<string, string> = {
+    approved: 'bg-green-100 text-green-700',
+    awaiting_documents: 'bg-orange-100 text-orange-700',
+    scheduled: 'bg-purple-100 text-purple-700',
+    in_progress: 'bg-cyan-100 text-cyan-700',
+    resolved: 'bg-emerald-100 text-emerald-700',
+    closed: 'bg-gray-100 text-gray-700',
+  };
+  const taxAdvisoryRequests = stats?.taxAdvisoryRequests ?? [];
+
   if (loading) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -341,6 +361,52 @@ export default function CEODashboardPage() {
           </div>
         ))}
       </div>
+
+      <section className="rounded-2xl p-6" style={{ background: '#ffffff', border: '1px solid rgba(0,0,0,0.05)' }}>
+        <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">Tax Advisory Progress</h2>
+            <p className="text-xs text-gray-600 mt-0.5">Recently updated requests assigned to tax advisors in the selected date range.</p>
+          </div>
+          <span className="text-xs font-semibold text-gray-500">{taxAdvisoryRequests.length} assigned request(s)</span>
+        </div>
+        {!taxAdvisoryRequests.length ? (
+          <p className="rounded-xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">No assigned tax advisory requests in this date range.</p>
+        ) : (
+          <div className="space-y-3">
+            {taxAdvisoryRequests.map((request) => (
+              <details key={request.id} className="group rounded-xl border border-gray-100 bg-gray-50/60">
+                <summary className="cursor-pointer list-none px-4 py-3 [&::-webkit-details-marker]:hidden">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">{request.reference} <span className="font-medium text-gray-500">· {request.clientName}</span></p>
+                      <p className="mt-0.5 text-xs text-gray-600">Assigned advisor: <span className="font-semibold text-gray-800">{request.advisorName}</span> · Updated {new Date(request.updatedAt).toLocaleDateString()}</p>
+                    </div>
+                    <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-bold ${taxStatusStyles[request.status] || 'bg-blue-100 text-blue-700'}`}>{request.status.replace(/_/g, ' ')}</span>
+                  </div>
+                </summary>
+                <div className="border-t border-gray-100 px-4 py-3">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Status history</p>
+                  {request.history.length === 0 ? (
+                    <p className="text-xs text-gray-500">No status changes have been recorded yet.</p>
+                  ) : (
+                    <ol className="space-y-3 border-l-2 border-[#E85D04]/20 pl-4">
+                      {request.history.map((entry, index) => (
+                        <li key={`${entry.createdAt}-${index}`} className="relative text-xs text-gray-600">
+                          <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-[#E85D04]" />
+                          <p className="font-semibold text-gray-800">{entry.fromStatus ? `${entry.fromStatus.replace(/_/g, ' ')} → ` : ''}{entry.toStatus.replace(/_/g, ' ')}</p>
+                          <p>{new Date(entry.createdAt).toLocaleString()} · {entry.changedByName || 'System'}</p>
+                          {entry.note && <p className="mt-1 text-gray-500">{entry.note}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Listings by Type Breakdown */}
       <div className="rounded-2xl p-6" style={{ background: '#ffffff', border: '1px solid rgba(0,0,0,0.05)' }}>

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { FileText, CheckCircle, Clock, AlertTriangle, User, Phone, Mail, Send } from '@/lib/icons';
@@ -44,6 +44,7 @@ interface TaxStats {
   total: number;
   new: number;
   under_review: number;
+  approved: number;
   in_progress: number;
   resolved: number;
   closed: number;
@@ -52,13 +53,13 @@ interface TaxStats {
 export default function TaxAdvisorDashboardPage() {
   const [requests, setRequests] = useState<TaxRequest[]>([]);
   const [stats, setStats] = useState<TaxStats>({
-    total: 0, new: 0, under_review: 0, in_progress: 0, resolved: 0, closed: 0,
+    total: 0, new: 0, under_review: 0, approved: 0, in_progress: 0, resolved: 0, closed: 0,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState<Set<number>>(new Set());
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -70,6 +71,7 @@ export default function TaxAdvisorDashboardPage() {
         total: list.length,
         new: list.filter(r => r.status === 'new').length,
         under_review: list.filter(r => r.status === 'under_review').length,
+        approved: list.filter(r => r.status === 'approved').length,
         in_progress: list.filter(r => r.status === 'in_progress').length,
         resolved: list.filter(r => r.status === 'resolved').length,
         closed: list.filter(r => r.status === 'closed').length,
@@ -81,11 +83,14 @@ export default function TaxAdvisorDashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchRequests();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void fetchRequests();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchRequests]);
 
   const updateStatus = async (requestId: number, status: string) => {
     setUpdating(prev => new Set([...prev, requestId]));
@@ -104,6 +109,9 @@ export default function TaxAdvisorDashboardPage() {
     switch (status) {
       case 'new': return { bg: 'rgba(15,30,66,0.08)', color: BRAND.navy, border: 'rgba(15,30,66,0.2)' };
       case 'under_review': return { bg: 'rgba(210,153,34,0.08)', color: '#d29922', border: 'rgba(210,153,34,0.2)' };
+      case 'approved': return { bg: 'rgba(46,160,67,0.08)', color: '#2ea043', border: 'rgba(46,160,67,0.2)' };
+      case 'awaiting_documents': return { bg: 'rgba(232,93,4,0.08)', color: BRAND.orange, border: 'rgba(232,93,4,0.2)' };
+      case 'scheduled': return { bg: 'rgba(124,58,237,0.08)', color: '#7c3aed', border: 'rgba(124,58,237,0.2)' };
       case 'in_progress': return { bg: 'rgba(88,166,255,0.08)', color: '#58a6ff', border: 'rgba(88,166,255,0.2)' };
       case 'resolved': return { bg: 'rgba(46,160,67,0.08)', color: '#2ea043', border: 'rgba(46,160,67,0.2)' };
       case 'closed': return { bg: 'rgba(110,119,129,0.08)', color: '#6e7781', border: 'rgba(110,119,129,0.2)' };
@@ -115,6 +123,9 @@ export default function TaxAdvisorDashboardPage() {
     switch (status) {
       case 'new': return 'New';
       case 'under_review': return 'Under Review';
+      case 'approved': return 'Approved';
+      case 'awaiting_documents': return 'Awaiting Documents';
+      case 'scheduled': return 'Scheduled';
       case 'in_progress': return 'In Progress';
       case 'resolved': return 'Resolved';
       case 'closed': return 'Closed';
@@ -169,10 +180,11 @@ export default function TaxAdvisorDashboardPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
         {[
           { label: 'Total Assigned', value: stats.total, icon: <FileText size={18} />, color: BRAND.navy, bg: `${BRAND.navy}08` },
           { label: 'New', value: stats.new, icon: <Clock size={18} />, color: '#f85149', bg: 'rgba(248,81,73,0.08)' },
+          { label: 'Approved', value: stats.approved, icon: <Clock size={18} />, color: '#2ea043', bg: 'rgba(46,160,67,0.08)' },
           { label: 'Under Review', value: stats.under_review, icon: <AlertTriangle size={18} />, color: '#d29922', bg: 'rgba(210,153,34,0.08)' },
           { label: 'In Progress', value: stats.in_progress, icon: <Phone size={18} />, color: '#58a6ff', bg: 'rgba(88,166,255,0.08)' },
           { label: 'Resolved', value: stats.resolved, icon: <CheckCircle size={18} />, color: '#2ea043', bg: 'rgba(46,160,67,0.08)' },
@@ -264,6 +276,7 @@ export default function TaxAdvisorDashboardPage() {
                             style={{ color: req.status === 'resolved' || req.status === 'closed' ? '#6e7781' : '#1a1a1a' }}>
                             <option value="new">New</option>
                             <option value="under_review">Under Review</option>
+                            <option value="approved">Approved</option>
                             <option value="awaiting_documents">Awaiting Documents</option>
                             <option value="scheduled">Scheduled</option>
                             <option value="in_progress">In Progress</option>

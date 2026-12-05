@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   TAX_SERVICES,
+  REQUEST_STATUSES,
   validateTaxAdvisoryRequest,
   isAllowedFile,
 } = require('../src/utils/taxAdvisoryValidation');
@@ -88,6 +89,10 @@ test('Rwanda tax categories are all allowlisted', () => {
     'capital_gains_property',
   ];
   for (const s of expected) assert.ok(TAX_SERVICES.includes(s), `${s} missing`);
+});
+
+test('approved is a valid advisor assignment status', () => {
+  assert.ok(REQUEST_STATUSES.includes('approved'));
 });
 
 test('business requests require an authorization declaration', () => {
