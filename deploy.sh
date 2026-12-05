@@ -26,14 +26,31 @@ set -a
 source .env
 set +a
 
-if [ "$JWT_SECRET" = "change_to_64_char_hex_random_string_min_32_chars" ] || [ -z "$JWT_SECRET" ]; then
-  echo "ERROR: Set a strong JWT_SECRET in .env (64+ random characters)"
+require_value() {
+  name="$1"
+  value=$(eval "printf '%s' \"\${$name:-}\"")
+  if [ -z "$value" ] || printf '%s' "$value" | grep -q '^change_to_'; then
+    echo "ERROR: Set $name in .env before deploying"
+    exit 1
+  fi
+}
+
+for required in \
+  JWT_SECRET MYSQL_ROOT_PASSWORD DB_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD \
+  CLIENT_URL FRONTEND_URL NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL S3_PUBLIC_URL; do
+  require_value "$required"
+done
+
+if [ "${#JWT_SECRET}" -lt 32 ]; then
+  echo "ERROR: JWT_SECRET must contain at least 32 characters"
   echo "  Generate with: node -e \"console.log(require('crypto').randomBytes(64).toString('hex'))\""
   exit 1
 fi
-if [ "$MYSQL_ROOT_PASSWORD" = "change_to_strong_32_char_random" ] || [ -z "$MYSQL_ROOT_PASSWORD" ]; then
-  echo "ERROR: Set a strong MYSQL_ROOT_PASSWORD in .env"
-  exit 1
+
+if [ "${MOMO_ENV:-sandbox}" = "production" ]; then
+  for required in MOMO_SUBSCRIPTION_KEY MOMO_USER_ID MOMO_API_KEY; do
+    require_value "$required"
+  done
 fi
 if [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASS" ]; then
   echo "WARNING: SMTP_USER and SMTP_PASS are not set. Email notifications will not work."

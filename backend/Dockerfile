@@ -7,8 +7,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
+RUN chmod +x /app/start-production.sh
 
 USER appuser
 
 EXPOSE 5000
-CMD ["sh", "-c", "node src/scripts/initDb.js && node src/scripts/migrate.js --apply && node src/index.js"]
+CMD ["./start-production.sh"]

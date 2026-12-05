@@ -18,8 +18,10 @@ services:
       ENABLE_SCHEDULERS: "false"
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USER: ${DB_USER:-root}
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      DB_USER: nmo_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MIGRATION_DB_USER: root
+      MIGRATION_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       DB_NAME: nmo_db
       DB_POOL_LIMIT: ${DB_POOL_LIMIT:-20}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (min 32 chars)}
@@ -49,30 +51,22 @@ services:
       retries: 5
       start_period: 40s
 
+  # The base compose worker is for local development. Production runs the
+  # dedicated scheduler below exactly once, not once per backend replica.
+  worker:
+    profiles: ["local"]
+
   # Dedicated scheduler worker. Runs background jobs (expiry, reminders,
-  # auctions, payment reconciliation) exactly once — not per backend replica.
+  # auctions, payment reconciliation) exactly once, after migrations finish.
   scheduler:
-    build: ./backend
-    restart: unless-stopped
+    extends:
+      service: backend
     command: node src/worker.js
+    ports: !reset []
     environment:
-      NODE_ENV: production
       ENABLE_SCHEDULERS: "true"
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USER: ${DB_USER:-root}
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
-      DB_NAME: nmo_db
-      S3_ENDPOINT: http://minio:9000
-      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
-      S3_BUCKET: nmo-images
-      S3_REGION: us-east-1
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?Set S3_PUBLIC_URL in .env}
     depends_on:
-      mysql:
-        condition: service_healthy
-      minio:
+      backend:
         condition: service_healthy
     healthcheck:
       disable: true
@@ -94,7 +88,7 @@ services:
       PORT: 3000
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
       interval: 15s

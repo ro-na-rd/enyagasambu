@@ -3,14 +3,14 @@
 ## Quick prod deploy
 ```bash
 cp .env.prod.example .env
-# edit .env — set strong MYSQL_ROOT_PASSWORD, JWT_SECRET, SMTP, S3_PUBLIC_URL, CLIENT_URL
+# edit .env — set strong MYSQL_ROOT_PASSWORD, DB_PASSWORD, JWT_SECRET, SMTP, S3_PUBLIC_URL, CLIENT_URL
 # generate JWT: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ./deploy.sh
 ```
 
 ## Required prod env
 - `CLIENT_URL`, `FRONTEND_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `S3_PUBLIC_URL` must be `https://yourdomain` not localhost
-- `JWT_SECRET` ≥32 random chars, `MYSQL_ROOT_PASSWORD` strong, `MINIO` passwords rotated
+- `JWT_SECRET` ≥32 random chars, `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, and MinIO passwords must all be strong and different
 - `SMTP_*`, `AT_*`, `MOMO_*` real production keys
 - Never commit `.env` — only `.env.prod.example`
 

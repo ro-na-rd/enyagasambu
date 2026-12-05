@@ -5,29 +5,22 @@ www.enyagasambu.rw {
 enyagasambu.rw {
   encode zstd gzip
 
-  # Upstream pool of backend API instances. Caddy load-balances across them
-  # with the default round-robin policy and marks unhealthy instances down
-  # via active health checks on /api/health.
-  upstream_backend {
-    backend:5000
-    # Add additional backend instances here for horizontal scaling:
-    # backend-2:5000
-    # backend-3:5000
-    active_health_check {
-      uri /api/health
-      interval 5s
-      timeout 2s
+  @api path /api/*
+  handle @api {
+    reverse_proxy backend:5000 {
+      health_uri /api/health
+      health_interval 5s
+      health_timeout 2s
+      header_up X-Real-IP {remote_host}
+      header_up X-Forwarded-For {remote_host}
+      header_up X-Forwarded-Proto {scheme}
     }
   }
 
-  @api path /api/*
-  handle @api {
-    reverse_proxy upstream_backend {
-      header_up Host {upstream_hostport}
-      header_up X-Real-IP {remote}
-      header_up X-Forwarded-For {remote}
-      header_up X-Forwarded-Proto {scheme}
-    }
+  # S3_PUBLIC_URL is served through this public, path-prefixed MinIO route.
+  # handle_path removes /minio before forwarding to MinIO's bucket paths.
+  handle_path /minio/* {
+    reverse_proxy minio:9000
   }
 
   handle {

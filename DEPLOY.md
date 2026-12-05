@@ -27,6 +27,7 @@ Edit `.env` in the project root:
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `MYSQL_ROOT_PASSWORD` | Strong MySQL root password | `your_secure_password` |
+| `DB_PASSWORD` | Strong password for the limited `nmo_app` account | `another_secure_password` |
 | `JWT_SECRET` | 64+ char random string | `openssl rand -hex 32` |
 | `JWT_EXPIRES_IN` | Token expiry duration | `7d` |
 | `CLIENT_URL` | Frontend domains (comma-separated) | `https://enyagasambu.rw,https://www.enyagasambu.rw` |
@@ -77,6 +78,7 @@ curl -k https://enyagasambu.rw/api/health
 ## Security Checklist
 
 - [ ] Rotate ALL secrets (JWT, DB, API keys) if they were in git history
+- [ ] Use different strong values for `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, and `MINIO_ROOT_PASSWORD`
 - [ ] Generate a strong JWT_SECRET: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
 - [ ] Set `MOMO_ENV=sandbox` for testing, `production` for live payments
 - [ ] Ensure ports 80 and 443 are open in your firewall
