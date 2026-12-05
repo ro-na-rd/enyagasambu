@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import api from '@/lib/api';
-import { Loader2, Lock, CheckCircle, AlertCircle, Eye, EyeOff, Download, Trash2 } from '@/lib/icons';
+import { Loader2, Lock, CheckCircle, Eye, EyeOff, Download, Trash2 } from '@/lib/icons';
 
 export default function BrokerSettingsPage() {
   const [notifPrefs, setNotifPrefs] = useState({

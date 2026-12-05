@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { Coins, Search, Users as UsersIcon, Filter, Check, X, Lock, Shield, RefreshCw, EyeOff, Loader2 } from '@/lib/icons';
+import { Coins, Search, Users as UsersIcon, Filter, Check, X, EyeOff, Loader2 } from '@/lib/icons';
 
 const ORG = '#E85D04';
 const NAVY = '#0f1e42';

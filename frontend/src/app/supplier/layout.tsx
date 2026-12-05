@@ -39,12 +39,6 @@ export default function SupplierLayout({ children }: { children: React.ReactNode
     if (!loading && user && user.role !== 'supplier' && !isAuthPage) router.replace('/login');
   }, [user, loading, router, isAuthPage]);
 
-  useEffect(() => {
-    const close = () => {};
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, []);
-
   if (isAuthPage) return <>{children}</>;
 
   if (loading) {

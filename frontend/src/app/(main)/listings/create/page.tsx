@@ -56,7 +56,7 @@ export default function CreateListingPage() {
   const [descSections, setDescSections] = useState<Record<string, string>>({});
   const [keyFeaturesLines, setKeyFeaturesLines] = useState<string[]>([]);
   const [includedItemsLines, setIncludedItemsLines] = useState<string[]>([]);
-  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<CreateForm>({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<CreateForm>({
     defaultValues: { listing_type: 'sell', currency: 'RWF' },
   });
 
@@ -65,8 +65,6 @@ export default function CreateListingPage() {
   const categoryFields = selectedCategory?.fields || [];
   const listingType = watch('listing_type');
   const formTitle = watch('title');
-  const formPrice = watch('price');
-  const formLocation = watch('location');
   const durationOptions = Object.keys(durationPrices).map(Number).sort((a, b) => a - b);
   const isSupplier = user?.role === 'supplier';
   const isExecutive = Boolean(user?.executive_role);
@@ -155,7 +153,7 @@ export default function CreateListingPage() {
             }, 100);
         }
     }
-  }, []);
+  }, [setValue]);
 
   const didPrefillContact = useRef(false);
 

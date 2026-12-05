@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { ACCESS_COOKIE, parseCookies, validateCookieAccess } = require('../services/authSessionService');
+const { ACCESS_COOKIE, parseCookies, resolveActiveClaims, validateCookieAccess } = require('../services/authSessionService');
 const { canManageStaff, normalizeExecutiveRole } = require('../services/executivePolicyService');
 
 function bearerToken(req) {
@@ -15,7 +15,7 @@ const authenticate = async (req, res, next) => {
   }
   try {
     const decoded = token
-      ? jwt.verify(token, process.env.JWT_SECRET)
+      ? await resolveActiveClaims(jwt.verify(token, process.env.JWT_SECRET))
       : await validateCookieAccess(cookieToken);
     req.user = decoded;
     return next();
@@ -68,7 +68,7 @@ const authenticateOptional = async (req, res, next) => {
   }
   try {
     const decoded = token
-      ? jwt.verify(token, process.env.JWT_SECRET)
+      ? await resolveActiveClaims(jwt.verify(token, process.env.JWT_SECRET))
       : await validateCookieAccess(cookieToken);
     req.user = decoded;
   } catch {

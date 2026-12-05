@@ -3,6 +3,7 @@ import AppImage from '@/components/AppImage';
 import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import AuthRegisterLayout from '@/components/AuthRegisterLayout';
 import RegistrationGuard from '@/components/RegistrationGuard';
@@ -20,6 +21,7 @@ interface AmbassadorRegisterForm {
 }
 
 export default function AmbassadorRegisterPage() {
+  const router = useRouter();
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<AmbassadorRegisterForm>();
   const [error, setError] = useState('');
   const [referralCode, setReferralCode] = useState('');
@@ -46,7 +48,7 @@ export default function AmbassadorRegisterPage() {
         referral_code: referralCode || undefined,
       });
       localStorage.setItem('nmo_token', res.token);
-      window.location.href = '/ambassador/certificate';
+      router.push('/ambassador/certificate');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setError(msg || 'Registration failed. Please try again.');

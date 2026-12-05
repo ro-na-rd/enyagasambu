@@ -2,6 +2,7 @@
 import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import AuthRegisterLayout from '@/components/AuthRegisterLayout';
 import RegistrationGuard from '@/components/RegistrationGuard';
@@ -16,6 +17,7 @@ interface BrokerRegisterForm {
 }
 
 export default function BrokerRegisterPage() {
+  const router = useRouter();
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<BrokerRegisterForm>();
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,7 +37,7 @@ export default function BrokerRegisterPage() {
         password: data.password,
       });
       localStorage.setItem('nmo_token', res.token);
-      window.location.href = '/broker/register/photo';
+      router.push('/broker/register/photo');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setError(msg || 'Registration failed. Please try again.');

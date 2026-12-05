@@ -17,6 +17,26 @@ function generateRenewalToken() {
   return crypto.randomBytes(6).toString('hex').toUpperCase();
 }
 
+function resolvePaymentOwner(payment, payload, user) {
+  const paymentOwnerId = Number(payload.user_id);
+  if (Number.isInteger(paymentOwnerId) && paymentOwnerId > 0) {
+    if (!user || Number(user.id) !== paymentOwnerId) {
+      return { error: 'Sign in to the account that started this payment' };
+    }
+    return { userId: paymentOwnerId };
+  }
+
+  if (!user) return { userId: null };
+
+  const paymentPhone = normalizePhone(payment.phone || '');
+  const accountPhone = normalizePhone(user.phone || '');
+  if (!paymentPhone || paymentPhone !== accountPhone) {
+    return { error: 'Sign in with the account that matches the payment phone number' };
+  }
+
+  return { userId: user.id };
+}
+
 async function createRenewalToken(conn, listingId, sellerPhone, expiresAt) {
   const validFrom = new Date(expiresAt.getTime() - 24 * 60 * 60 * 1000);
   const tokenExpiresAt = new Date(validFrom.getTime() + 48 * 60 * 60 * 1000);
@@ -133,9 +153,15 @@ exports.verifyPaymentOtp = async (req, res) => {
 
     const payload = payment.payload ? JSON.parse(payment.payload) : {};
 
-    let userId;
-    if (req.user) {
-      userId = req.user.id;
+    const owner = resolvePaymentOwner(payment, payload, req.user);
+    if (owner.error) {
+      await conn.rollback();
+      return res.status(403).json({ message: owner.error });
+    }
+
+    let userId = owner.userId;
+    if (userId) {
+      userId = Number(userId);
     } else {
       const guestName = payload.guest_name || 'Guest';
       const guestPhone = normalizePhone(payload.guest_phone || '');
@@ -143,11 +169,19 @@ exports.verifyPaymentOtp = async (req, res) => {
         await conn.rollback();
         return res.status(400).json({ message: 'Guest phone is required' });
       }
-      const [result] = await conn.query(
-        'INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)',
-        [guestName, guestPhone, crypto.randomBytes(32).toString('hex'), 'user']
+      const [[existingUser]] = await conn.query(
+        'SELECT id FROM users WHERE phone = ? LIMIT 1 FOR UPDATE',
+        [guestPhone]
       );
-      userId = result.insertId;
+      if (existingUser) {
+        userId = existingUser.id;
+      } else {
+        const [result] = await conn.query(
+          'INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)',
+          [guestName, guestPhone, crypto.randomBytes(32).toString('hex'), 'user']
+        );
+        userId = result.insertId;
+      }
     }
 
     const durationDays = payload.duration_days || (payment.type === 'auction_token' ? 7 : 3);
@@ -219,6 +253,8 @@ exports.verifyPaymentOtp = async (req, res) => {
     conn.release();
   }
 };
+
+exports.resolvePaymentOwner = resolvePaymentOwner;
 
 exports.resendPaymentOtp = async (req, res) => {
   const { referenceId } = req.body;

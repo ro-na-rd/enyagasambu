@@ -2,6 +2,7 @@ const router = require('express').Router();
 const multer = require('multer');
 const { body, validationResult } = require('express-validator');
 const { authenticate, authenticateOptional } = require('../middleware/auth');
+const { paymentLimiter, paymentStatusLimiter, otpLimiter, verifyOtpLimiter } = require('../middleware/rateLimiter');
 const ctrl = require('../controllers/listingController');
 const categoryCtrl = require('../controllers/categoryController');
 const paymentOtp = require('../controllers/paymentOtpController');
@@ -60,6 +61,7 @@ router.post(
 
 router.post(
   '/initiate',
+  paymentLimiter,
   authenticateOptional,
   upload.array('images', 6),
   [
@@ -73,16 +75,16 @@ router.post(
   ctrl.initiateListingPayment
 );
 
-router.post('/confirm', authenticateOptional, ctrl.confirmListingPayment);
-router.post('/:id/renew/send-token', ctrl.sendRenewalToken);
-router.post('/:id/renew/initiate', ctrl.initiateRenewal);
-router.patch('/:id/renew', ctrl.confirmRenewal);
+router.post('/confirm', paymentStatusLimiter, authenticateOptional, ctrl.confirmListingPayment);
+router.post('/:id/renew/send-token', otpLimiter, ctrl.sendRenewalToken);
+router.post('/:id/renew/initiate', paymentLimiter, ctrl.initiateRenewal);
+router.patch('/:id/renew', paymentStatusLimiter, ctrl.confirmRenewal);
 router.post('/:id/unlock', authenticate, ctrl.unlockContact);
 router.post('/:id/boost', authenticate, ctrl.boostListing);
 router.delete('/:id', authenticate, ctrl.deleteListing);
 
-router.post('/payment-otp/send', authenticateOptional, paymentOtp.sendPaymentOtp);
-router.post('/payment-otp/verify', authenticateOptional, paymentOtp.verifyPaymentOtp);
-router.post('/payment-otp/resend', authenticateOptional, paymentOtp.resendPaymentOtp);
+router.post('/payment-otp/send', otpLimiter, authenticateOptional, paymentOtp.sendPaymentOtp);
+router.post('/payment-otp/verify', verifyOtpLimiter, authenticateOptional, paymentOtp.verifyPaymentOtp);
+router.post('/payment-otp/resend', otpLimiter, authenticateOptional, paymentOtp.resendPaymentOtp);
 
 module.exports = router;

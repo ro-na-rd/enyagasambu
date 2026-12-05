@@ -50,6 +50,30 @@ function claimsFor(user) {
   };
 }
 
+async function resolveActiveClaims(claims) {
+  if (!claims?.is_staff) return claims;
+
+  const [rows] = await pool.query(
+    `SELECT id, username, email, phone, role, executive_role
+     FROM staff
+     WHERE id = ? AND is_active = 1
+     LIMIT 1`,
+    [claims.id]
+  );
+  if (!rows.length) throw new Error('Staff account is inactive');
+
+  const staff = rows[0];
+  return {
+    ...claims,
+    name: staff.username,
+    username: staff.username,
+    email: staff.email || staff.username,
+    phone: staff.phone,
+    role: staff.role,
+    executive_role: staff.executive_role || null,
+  };
+}
+
 function signAccessToken(claims, sessionId) {
   return jwt.sign({ ...claims, sid: sessionId, typ: 'access' }, process.env.JWT_SECRET, { expiresIn: ACCESS_TTL });
 }
@@ -94,7 +118,11 @@ async function refreshSession(req, res) {
   );
   if (result.affectedRows !== 1) return null;
 
-  const claims = typeof session.claims === 'string' ? JSON.parse(session.claims) : session.claims;
+  const storedClaims = typeof session.claims === 'string' ? JSON.parse(session.claims) : session.claims;
+  const claims = await resolveActiveClaims(storedClaims);
+  if (claims !== storedClaims) {
+    await pool.query('UPDATE auth_sessions SET claims = ? WHERE id = ?', [JSON.stringify(claims), session.id]);
+  }
   const accessToken = signAccessToken(claims, session.id);
   setCookies(res, accessToken, nextRefreshToken, nextCsrfToken);
   return { accessToken, claims };
@@ -119,7 +147,7 @@ async function validateCookieAccess(token) {
   if (decoded.typ !== 'access' || !decoded.sid) throw new Error('Invalid access token');
   const [rows] = await pool.query('SELECT id FROM auth_sessions WHERE id = ? AND revoked_at IS NULL AND expires_at > NOW() LIMIT 1', [decoded.sid]);
   if (!rows.length) throw new Error('Session expired');
-  return decoded;
+  return resolveActiveClaims(decoded);
 }
 
 module.exports = {
@@ -131,5 +159,6 @@ module.exports = {
   revokeSession,
   clearSessionCookies,
   parseCookies,
+  resolveActiveClaims,
   validateCookieAccess,
 };

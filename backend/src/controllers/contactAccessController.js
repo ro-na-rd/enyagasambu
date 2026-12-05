@@ -306,11 +306,11 @@ exports.getContact = async (req, res) => {
       );
       unlocked = !!existing;
     }
-    // Also check contact_unlocks (covers legacy unlocks too)
-    if (!unlocked) {
+    // Also check contact_unlocks created before contact_access_payments existed.
+    if (!unlocked && req.user) {
       const [[legacy]] = await pool.query(
-        'SELECT id FROM contact_unlocks WHERE listing_id = ?',
-        [listingId]
+        'SELECT id FROM contact_unlocks WHERE listing_id = ? AND buyer_id = ?',
+        [listingId, req.user.id]
       );
       unlocked = !!legacy;
     }

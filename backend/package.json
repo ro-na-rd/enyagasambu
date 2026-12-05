@@ -19,7 +19,7 @@
     "migrate": "node src/scripts/migrate.js --apply",
     "migrate:status": "node src/scripts/migrate.js --status",
     "test": "npm run test:unit",
-    "test:unit": "node --test test/momoService.test.js test/smsService.test.js test/categoryFieldsService.test.js test/taxAdvisory.test.js test/repostPricing.test.js test/reminderPolicy.test.js test/auctionPricing.test.js test/mapService.test.js test/s3Service.test.js test/rateLimiter.test.js test/concurrencyLimiter.test.js test/phone.test.js test/executivePolicyService.test.js test/adminController.test.js test/commissionService.test.js",
+    "test:unit": "node --test test/momoService.test.js test/smsService.test.js test/categoryFieldsService.test.js test/taxAdvisory.test.js test/repostPricing.test.js test/reminderPolicy.test.js test/auctionPricing.test.js test/mapService.test.js test/s3Service.test.js test/rateLimiter.test.js test/concurrencyLimiter.test.js test/phone.test.js test/executivePolicyService.test.js test/adminController.test.js test/commissionService.test.js test/authSessionService.test.js test/contactAccessController.test.js test/paymentOtpController.test.js",
     "snapshot": "node src/scripts/snapshotReport.js"
   },
   "dependencies": {
@@ -33,9 +33,9 @@
     "express-validator": "^7.1.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^2.0.0",
     "mysql2": "^3.9.7",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^10.6.3",
     "socket.io": "^4.8.3",
     "uuid": "^14.0.0"
   },

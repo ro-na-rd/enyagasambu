@@ -58,13 +58,19 @@ export default function ExecutiveLayout({ children }: { children: React.ReactNod
   const { refresh: refreshNotifs } = useUnreadCount();
 
   const isLoginPage = pathname === '/executive/login';
+  const hasExecutiveAccess = Boolean(
+    user
+    && ['admin', 'staff', 'moderator'].includes(user.role)
+    && user.executive_role
+    && [...EXECUTIVE_ROLES, TAX_ADVISOR_ROLE].includes(user.executive_role)
+  );
 
   useEffect(() => {
     if (!loading && !user && !isLoginPage) router.replace('/login');
-    if (!loading && user && !['admin', 'staff', 'moderator'].includes(user.role) && !isLoginPage) {
+    if (!loading && user && !hasExecutiveAccess && !isLoginPage) {
       router.replace('/login');
     }
-  }, [user, loading, router, isLoginPage]);
+  }, [user, loading, router, isLoginPage, hasExecutiveAccess]);
 
   useEffect(() => {
     if (pathname === '/executive/approvals') refreshNotifs();
@@ -118,7 +124,7 @@ export default function ExecutiveLayout({ children }: { children: React.ReactNod
     );
   }
 
-  if (!user) return null;
+  if (!user || !hasExecutiveAccess) return null;
 
   const isActive = (href: string) => {
     return pathname.startsWith(href);

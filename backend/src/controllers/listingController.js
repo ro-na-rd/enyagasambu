@@ -539,6 +539,10 @@ exports.initiateListingPayment = async (req, res) => {
     guest_phone: guestPhone,
   };
 
+  if (req.user) {
+    payload.user_id = req.user.id;
+  }
+
   const referenceId = uuidv4();
   let paymentStored = false;
   try {

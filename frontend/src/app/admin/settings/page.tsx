@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { Check, Coins, CheckCircle, Settings as SettingsIcon, Award, BadgeCheck } from '@/lib/icons';
+import { Check, Coins, CheckCircle, Settings as SettingsIcon, BadgeCheck } from '@/lib/icons';
 
 const BRAND = {
   navy: '#0f1e42',

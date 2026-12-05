@@ -230,12 +230,9 @@ function SellerPlans() {
       {msg && <div className="text-sm mb-5 px-4 py-3 bg-gray-50 rounded-lg">{msg}</div>}
 
       <div className="flex justify-center gap-4 mb-6">
-        <button
-          onClick={() => { }}
-          className="px-6 py-3 text-sm font-semibold rounded-lg transition border-2 border-[#E85D04] text-[#E85D04] hover:bg-[#E85D04] hover:text-white"
-        >
+        <span className="px-6 py-3 text-sm font-semibold rounded-lg border-2 border-[#E85D04] text-[#E85D04]">
           Current Seller Plan Standard
-        </button>
+        </span>
         <button
           onClick={() => setShowCommission(!showCommission)}
           className="px-6 py-3 text-sm font-semibold rounded-lg transition border-2 border-[#E85D04] text-[#E85D04] hover:bg-[#E85D04] hover:text-white"

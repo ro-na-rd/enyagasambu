@@ -82,3 +82,21 @@ test('createLimiter still throttles loopback in production', () => {
     else process.env.NODE_ENV = originalEnv;
   }
 });
+
+test('independent limiters do not share request counters', () => {
+  const first = createLimiter({ windowMs: 60 * 1000, max: 1, message: 'first limit' });
+  const second = createLimiter({ windowMs: 60 * 1000, max: 1, message: 'second limit' });
+  const request = makeReq('203.0.113.99');
+
+  const firstResponse = makeRes();
+  let firstNext = false;
+  first(request, firstResponse, () => { firstNext = true; });
+  assert.equal(firstNext, true);
+  assert.equal(firstResponse.statusCode, null);
+
+  const secondResponse = makeRes();
+  let secondNext = false;
+  second(request, secondResponse, () => { secondNext = true; });
+  assert.equal(secondNext, true);
+  assert.equal(secondResponse.statusCode, null);
+});

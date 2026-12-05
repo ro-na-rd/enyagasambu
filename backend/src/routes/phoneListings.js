@@ -2,6 +2,7 @@ const router = require('express').Router();
 const multer = require('multer');
 const { body } = require('express-validator');
 const { authenticatePhoneSeller } = require('../middleware/auth');
+const { otpLimiter, verifyOtpLimiter } = require('../middleware/rateLimiter');
 const ctrl = require('../controllers/phoneListingsController');
 
 const upload = multer({
@@ -12,8 +13,8 @@ const upload = multer({
   },
 });
 
-router.post('/request', ctrl.requestAccess);
-router.post('/verify', ctrl.verifyAccess);
+router.post('/request', otpLimiter, ctrl.requestAccess);
+router.post('/verify', verifyOtpLimiter, ctrl.verifyAccess);
 
 router.get('/listings', authenticatePhoneSeller, ctrl.getListings);
 
