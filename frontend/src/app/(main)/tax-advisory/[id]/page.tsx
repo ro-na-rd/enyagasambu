@@ -453,7 +453,15 @@ export default function TaxAdvisoryDetailPage({
             {request.documents?.map((d) => (
               <li key={d.id} className="flex items-center justify-between p-2 rounded bg-gray-50">
                 <span className="text-gray-700">{d.filename}</span>
-                <span className="text-[10px] text-gray-500">{d.sizeLabel} &bull; {d.mimeType}</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] text-gray-500">{d.sizeLabel} &bull; {d.mimeType}</span>
+                  <a
+                    href={`/api/tax-advisory/${request.id}/documents/${d.id}`}
+                    className="text-[11px] font-semibold text-[#E85D04] hover:underline"
+                  >
+                    Download
+                  </a>
+                </div>
               </li>
             ))}
           </ul>

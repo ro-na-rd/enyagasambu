@@ -244,7 +244,13 @@ exports.list = async (req, res) => {
 exports.getOne = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const [rows] = await pool.query('SELECT * FROM advisory_requests WHERE id = ?', [id]);
+    const [rows] = await pool.query(
+      `SELECT r.*, assignee.username AS assigned_to_name
+       FROM advisory_requests r
+       LEFT JOIN staff assignee ON assignee.id = r.assigned_to
+       WHERE r.id = ?`,
+      [id]
+    );
     if (!rows.length) return res.status(404).json({ message: 'Request not found' });
     if (!canAccessRequest(req.user, rows[0])) return res.status(403).json({ message: 'You are not assigned to this request' });
     const [services] = await pool.query('SELECT service FROM advisory_request_services WHERE request_id = ?', [id]);
@@ -256,7 +262,25 @@ exports.getOne = async (req, res) => {
       'SELECT from_status, to_status, note, changed_by, created_at FROM advisory_request_status_history WHERE request_id = ? ORDER BY created_at ASC',
       [id]
     );
-    res.json({ ...rows[0], services: services.map((s) => s.service), documents: docs, history });
+    const [notes] = await pool.query(
+      `SELECT an.id, an.body, an.created_at, s.username AS author_name
+       FROM advisor_notes an
+       LEFT JOIN staff s ON s.id = an.author_id
+       WHERE an.request_id = ?
+       ORDER BY an.created_at ASC`,
+      [id]
+    );
+    res.json({
+      ...rows[0],
+      services: services.map((s) => s.service),
+      documents: docs.map((doc) => ({
+        ...doc,
+        sizeLabel: `${(doc.size_bytes / 1024).toFixed(1)} KB`,
+        mimeType: doc.mime_type,
+      })),
+      history,
+      advisor_notes: notes,
+    });
   } catch (err) {
     logger.error('[TaxAdvisory] getOne error:', err);
     res.status(500).json({ message: 'Server error' });

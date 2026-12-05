@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { FileText, CheckCircle, Clock, AlertTriangle, User, Phone, Mail, Send } from '@/lib/icons';
 
@@ -214,7 +215,7 @@ export default function TaxAdvisorDashboardPage() {
                   <th className="px-5 py-3 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">Urgency</th>
                   <th className="px-5 py-3 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">Status</th>
                   <th className="px-5 py-3 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">Created</th>
-                  <th className="px-5 py-3 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">Action</th>
+                  <th className="px-5 py-3 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -254,23 +255,31 @@ export default function TaxAdvisorDashboardPage() {
                         {new Date(req.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-5 py-3">
-                        <select
-                          value={req.status}
-                          onChange={(e) => updateStatus(req.id, e.target.value)}
-                          disabled={updating.has(req.id)}
-                          className="text-[11px] px-2 py-1 rounded border border-gray-200 bg-white outline-none focus:border-[#E85D04] transition cursor-pointer"
-                          style={{ color: req.status === 'resolved' || req.status === 'closed' ? '#6e7781' : '#1a1a1a' }}>
-                          <option value="new">New</option>
-                          <option value="under_review">Under Review</option>
-                          <option value="awaiting_documents">Awaiting Documents</option>
-                          <option value="scheduled">Scheduled</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="resolved">Resolved</option>
-                          <option value="closed">Closed</option>
-                        </select>
-                        {updating.has(req.id) && (
-                          <span className="text-[10px] text-gray-400 ml-1">Saving...</span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={req.status}
+                            onChange={(e) => updateStatus(req.id, e.target.value)}
+                            disabled={updating.has(req.id)}
+                            className="text-[11px] px-2 py-1 rounded border border-gray-200 bg-white outline-none focus:border-[#E85D04] transition cursor-pointer"
+                            style={{ color: req.status === 'resolved' || req.status === 'closed' ? '#6e7781' : '#1a1a1a' }}>
+                            <option value="new">New</option>
+                            <option value="under_review">Under Review</option>
+                            <option value="awaiting_documents">Awaiting Documents</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="closed">Closed</option>
+                          </select>
+                          <Link
+                            href={`/tax-advisory/${req.id}`}
+                            className="rounded border border-[#0f1e42] px-2 py-1 text-[11px] font-semibold text-[#0f1e42] hover:bg-[#0f1e42] hover:text-white"
+                          >
+                            Open
+                          </Link>
+                          {updating.has(req.id) && (
+                            <span className="text-[10px] text-gray-400">Saving...</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

@@ -77,7 +77,7 @@ export async function buildAmbassadorCertPrintHtml(opts: {
   .signaturesRow { margin-top:26px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding-top:12px; }
   .signatureCol { text-align:center; flex:1; min-width:0; }
   .signatureSvg { width:130px; height:40px; margin-bottom:-6px; }
-  .signatureImage { width:130px; height:40px; margin-bottom:-6px; object-fit:contain; flex-shrink:0; }
+  .signatureImage { width:170px; height:60px; margin-bottom:-6px; object-fit:contain; flex-shrink:0; }
   .signatureLine { width:190px; max-width:100%; height:1.5px; background:#16233f; margin:0 auto 6px; }
   .signatureTitle { font-size:11.5px; font-weight:800; color:#16233f; margin:0; }
   .signatureOrg { font-size:10px; font-weight:600; color:#33415e; margin:2px 0 0; }
