@@ -14,7 +14,8 @@ function isTaxAdvisorySpecialist(user) {
 }
 
 function canAccessRequest(user, request) {
-  return user?.role === 'admin' || (isTaxAdvisorySpecialist(user) && request.assigned_to === user.id);
+  return (user?.role === 'admin' && !isTaxAdvisorySpecialist(user))
+    || (isTaxAdvisorySpecialist(user) && request.assigned_to === user.id);
 }
 
 const router = express.Router();

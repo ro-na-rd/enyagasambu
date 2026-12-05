@@ -13,7 +13,8 @@ function isTaxAdvisorySpecialist(user) {
 }
 
 function canAccessRequest(user, request) {
-  return user?.role === 'admin' || (isTaxAdvisorySpecialist(user) && request.assigned_to === user.id);
+  return (user?.role === 'admin' && !isTaxAdvisorySpecialist(user))
+    || (isTaxAdvisorySpecialist(user) && request.assigned_to === user.id);
 }
 
 function getPayload(req) {
@@ -436,7 +437,7 @@ exports.addNote = async (req, res) => {
     if (!isTaxAdvisorySpecialist(req.user) || requestRows[0].assigned_to !== req.user.id) {
       return res.status(403).json({ message: 'Only the assigned advisor can add notes to this request' });
     }
-    const [[result]] = await pool.query(
+    const [result] = await pool.query(
       `INSERT INTO advisor_notes (request_id, author_id, author_name, body) VALUES (?, ?, ?, ?)`,
       [id, req.user.id, req.user.username || req.user.id, String(body).trim().slice(0, 2000)]
     );
