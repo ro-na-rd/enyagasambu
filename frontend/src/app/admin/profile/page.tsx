@@ -18,7 +18,10 @@ export default function AdminProfilePage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setForm({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '' });
+    const timer = window.setTimeout(() => {
+      setForm({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '' });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [user?.name, user?.email, user?.phone]);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
