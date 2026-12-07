@@ -454,20 +454,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ── CORE TEAM ── */}
-      <section className="py-12 px-6 bg-white">
-        <h2 className="text-2xl font-medium text-center mb-4" style={{ color: '#111827' }}>
-          CORE TEAM
-        </h2>
-        <p className="text-sm text-gray-500 text-center mb-10">
-          Core leadership team driving E-Nyagasambu forward
-        </p>
-
-        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-8 gap-y-12">
-          {LEAD.map(m => <Avatar key={m.name} member={m} variant="leadership" />)}
-        </div>
-      </section>
-
       {/* ── Board Members ── */}
       <section className="py-12 px-6 bg-white">
         <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
