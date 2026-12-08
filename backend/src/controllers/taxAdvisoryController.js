@@ -67,6 +67,7 @@ function buildRow(body) {
     tax_period: V.str(body.taxPeriod),
     amount_involved: V.str(body.amountInvolved) || null,
     specific_questions: V.str(body.specificQuestions) || null,
+    other_service: V.str(body.otherService) || null,
     existing_client: V.boolOrNull(body.existingClient),
     other_advisor: V.str(body.otherAdvisor) || null,
     consent_contact_third_party: V.boolOrNull(body.consentContactThirdParty) === true,
@@ -101,6 +102,7 @@ function buildRow(body) {
     meeting_location: V.str(body.meetingLocation) || null,
     accessibility_needs: V.str(body.accessibilityNeeds) || null,
     consent_process: V.boolOrNull(body.consentProcess) === true,
+    accuracy_confirmed: V.boolOrNull(body.accuracyConfirmed) === true,
     consent_marketing: V.boolOrNull(body.consentMarketing) === true,
     consent_whatsapp: V.boolOrNull(body.consentWhatsapp) === true,
     consent_policy_version: POLICY_VERSION,
@@ -264,9 +266,10 @@ exports.getOne = async (req, res) => {
   try {
     const id = Number(req.params.id);
     const [rows] = await pool.query(
-      `SELECT r.*, assignee.username AS assigned_to_name
+      `SELECT r.*, assignee.username AS assigned_to_name, approver.username AS approved_by_name
        FROM advisory_requests r
        LEFT JOIN staff assignee ON assignee.id = r.assigned_to
+       LEFT JOIN staff approver ON approver.id = r.approved_by
        WHERE r.id = ?`,
       [id]
     );
@@ -278,7 +281,10 @@ exports.getOne = async (req, res) => {
       [id]
     );
     const [history] = await pool.query(
-      'SELECT from_status, to_status, note, changed_by, created_at FROM advisory_request_status_history WHERE request_id = ? ORDER BY created_at ASC',
+      `SELECT h.from_status, h.to_status, h.note, h.changed_by, h.created_at, s.username AS changed_by_name
+       FROM advisory_request_status_history h
+       LEFT JOIN staff s ON s.id = h.changed_by
+       WHERE h.request_id = ? ORDER BY h.created_at ASC`,
       [id]
     );
     const [notes] = await pool.query(
@@ -384,9 +390,9 @@ exports.approve = async (req, res) => {
     await conn.commit();
 
     try {
-      await notifyStaff(specialistId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
+      await notifyStaff(specialistId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/executive/tax-advisor/${id}`);
       if (isReassignment && request.assigned_to) {
-        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${specialist.username}.`, 'tax-advisory', `/tax-advisory/${id}`);
+        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${specialist.username}.`, 'tax-advisory', `/executive/tax-advisor/${id}`);
       }
     } catch (notifyErr) {
       logger.error('[TaxAdvisory] approval notification failed:', notifyErr);
@@ -453,9 +459,9 @@ exports.assign = async (req, res) => {
     await conn.commit();
 
     try {
-      await notifyStaff(staffId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
+      await notifyStaff(staffId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/executive/tax-advisor/${id}`);
       if (request.assigned_to) {
-        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${staff.username}.`, 'tax-advisory', `/tax-advisory/${id}`);
+        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${staff.username}.`, 'tax-advisory', `/executive/tax-advisor/${id}`);
       }
     } catch (notifyErr) {
       logger.error('[TaxAdvisory] assignment notification failed:', notifyErr);

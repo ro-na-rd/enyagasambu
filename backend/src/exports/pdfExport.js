@@ -1,217 +1,199 @@
 /* Minimal PDF generator using only Node.js built-ins.
-   Produces a valid PDF-1.4 document with text, sections, and page footers. */
+   Produces a valid PDF-1.4 document with wrapped text, sections and page footers. */
 
-function escapePdfString(s) {
-  return String(s)
+const PAGE_W = 595.28; // A4 width in points
+const PAGE_H = 841.89; // A4 height in points
+const MARGIN = 50;
+const LABEL_W = 150;
+const GAP = 10;
+const VALUE_X = MARGIN + LABEL_W + GAP;
+const VALUE_W = PAGE_W - MARGIN - VALUE_X;
+const FOOTER_H = 34;
+const BOTTOM = MARGIN + FOOTER_H;
+
+const FONT_R = '/F1';
+const FONT_B = '/F2';
+
+function escapePdfString(value) {
+  return String(value)
     .replace(/\\/g, '\\\\')
     .replace(/\(/g, '\\(')
     .replace(/\)/g, '\\)')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r');
+    .replace(/[\r\n]+/g, ' ');
 }
 
-function pdfObject(num, content) {
-  return `${num} 0 obj\n${content}\nendobj\n`;
+function toLatin1(value) {
+  return Buffer.from(String(value).replace(/[^\x00-\xFF]/g, '?'), 'latin1');
+}
+
+function wrapText(text, fontSize, width) {
+  const maxChars = Math.max(8, Math.floor(width / (fontSize * 0.52)));
+  const lines = [];
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const words = rawLine.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      lines.push('');
+      continue;
+    }
+    let line = '';
+    for (const word of words) {
+      if (!line) {
+        line = word;
+      } else if (`${line} ${word}`.length <= maxChars) {
+        line += ` ${word}`;
+      } else {
+        lines.push(line);
+        line = word;
+      }
+      while (line.length > maxChars) {
+        lines.push(line.slice(0, maxChars));
+        line = line.slice(maxChars);
+      }
+    }
+    if (line) lines.push(line);
+  }
+  return lines.length ? lines : [''];
 }
 
 function streamContent(content) {
-  const len = Buffer.byteLength(content, 'utf8');
-  return `<< /Length ${len} >>\nstream\n${content}\nendstream\n`;
+  const len = toLatin1(content).length;
+  return `<< /Length ${len} >>\nstream\n${content}\nendstream`;
 }
 
 function buildPdf({ reference, sections, generatedBy }) {
-  const PAGE_W = 595.28; // A4 width in points
-  const PAGE_H = 841.89; // A4 height in points
-  const MARGIN = 50;
-  const USABLE_W = PAGE_W - MARGIN * 2;
-  const LABEL_W = 150;
-
-  const fontHelv = '/Helvetica';
-  const fontHelvBold = '/Helvetica-Bold';
-
-  const pageContents = []; // array of content streams per page
-  let currentPageOps = [];
+  const pages = [];
+  let ops = [];
   let y = PAGE_H - MARGIN;
 
-  const write = (ops) => currentPageOps.push(ops.join(' '));
-  const newPage = () => {
-    if (currentPageOps.length > 0) pageContents.push(currentPageOps.join('\n'));
-    currentPageOps = [];
+  const flushPage = () => {
+    if (ops.length) pages.push(ops.join('\n'));
+    ops = [];
     y = PAGE_H - MARGIN;
   };
 
-  // Helper: check space, add page if needed
-  const ensureSpace = (h) => {
-    if (y - h < MARGIN + 40) newPage();
+  const ensureSpace = (height) => {
+    if (y - height < BOTTOM) flushPage();
   };
 
-  const setFont = (font, size) => write([`BT`, `/F${font === fontHelvBold ? 'B' : 'R'}` + ` ${size} Tf`, `ET`]);
-  // Simpler: just track font state inline in text ops
-  // We'll build text operations manually
-
-  const textOps = [];
-  let fontState = { font: fontHelv, size: 10 };
-  let fillColor = '0 g';
-
-  const beginText = () => textOps.push('BT');
-  const endText = () => textOps.push('ET');
-  const setFontOp = (font, size) => {
-    fontState = { font, size };
-    textOps.push(`/F${font === fontHelvBold ? 'B' : 'R'} ${size} Tf`);
-  };
-  const setFill = (gray) => {
-    fillColor = `${gray} g`;
-    textOps.push(fillColor);
-  };
-  const moveTo = (x, yy) => { y = yy; textOps.push(`${x} ${yy} Td`); };
-  const showText = (s) => textOps.push(`(${escapePdfString(s)}) Tj`);
-  const moveDown = (d) => { y -= d; textOps.push(`0 -${d} Td`); };
-
-  const renderLine = (labelText, valueText, labelFont, valueFont, labelSize, valueSize) => {
-    ensureSpace(18);
-    beginText();
-    setFill(0);
-    setFontOp(labelFont, labelSize);
-    moveTo(MARGIN, y);
-    showText(labelText);
-    setFontOp(valueFont, valueSize);
-    textOps.push(`${MARGIN + LABEL_W + 10} ${y} Td`);
-    showText(valueText);
-    endText();
-    y -= 16;
+  const drawText = (x, yy, text, font, size, gray = '0') => {
+    ops.push('BT');
+    ops.push(`${font} ${size} Tf`);
+    ops.push(`${gray} g`);
+    ops.push(`1 0 0 1 ${x} ${yy} Tm`);
+    ops.push(`(${escapePdfString(text)}) Tj`);
+    ops.push('ET');
   };
 
-  // Title page content
-  newPage();
-  beginText();
-  setFill(0);
-  setFontOp(fontHelvBold, 18);
-  moveTo(MARGIN, y);
-  showText('Tax Advisory Request');
-  moveDown(22);
-  setFontOp(fontHelv, 11);
-  setFill(0.33);
-  showText(`Reference: ${reference}`);
-  setFill(0);
-  moveDown(14);
-  setFontOp(fontHelv, 10);
-  showText(`Generated by: ${generatedBy}`);
-  showText(`Generated on: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
-  endText();
+  const drawRule = (yy, gray = '0.7') => {
+    ops.push(`${MARGIN} ${yy} m ${PAGE_W - MARGIN} ${yy} l ${gray} G 0.5 w S`);
+  };
+
+  // Title block
+  ensureSpace(80);
+  drawText(MARGIN, y, 'Tax Advisory Request', FONT_B, 18, '0');
+  y -= 24;
+  drawText(MARGIN, y, `Reference: ${reference}`, FONT_R, 11, '0.33');
+  y -= 14;
+  drawText(MARGIN, y, `Generated by: ${generatedBy}`, FONT_R, 10, '0.33');
+  y -= 13;
+  drawText(MARGIN, y, `Generated on: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`, FONT_R, 10, '0.33');
   y -= 24;
 
-  sections.forEach((s) => {
-    ensureSpace(50);
-    beginText();
-    setFill(0.2);
-    setFontOp(fontHelvBold, 12);
-    moveTo(MARGIN, y);
-    showText(s.title);
-    endText();
-    y -= 8;
-    // Underline
-    textOps.push(`${MARGIN} ${y} m ${MARGIN + USABLE_W} ${y} l 0.5 0.5 0.5 RG 0.5 w S`);
-    y -= 14;
+  const drawRow = (labelText, valueText) => {
+    const lines = wrapText(valueText, 10, VALUE_W);
+    let first = true;
+    for (const line of lines) {
+      ensureSpace(14);
+      if (first) {
+        drawText(MARGIN, y, labelText, FONT_B, 9, '0.25');
+        first = false;
+      }
+      drawText(VALUE_X, y, line, FONT_R, 10, '0');
+      y -= 13;
+    }
+    y -= 3;
+  };
 
-    s.rows.forEach(([k, v]) => {
-      renderLine(k, v, fontHelvBold, fontHelv, 10, 10);
+  sections.forEach((section) => {
+    ensureSpace(46);
+    drawText(MARGIN, y, section.title, FONT_B, 12, '0.1');
+    y -= 6;
+    drawRule(y, '0.5');
+    y -= 15;
+
+    section.rows.forEach(([labelText, valueText]) => {
+      drawRow(labelText, valueText);
     });
 
-    if (s.blankLines) {
-      for (let i = 0; i < s.blankLines; i++) {
-        ensureSpace(22);
-        textOps.push(`${MARGIN} ${y} m ${MARGIN + USABLE_W} ${y} l 0.7 0.7 0.7 RG 0.5 w S`);
+    if (section.blankLines) {
+      for (let i = 0; i < section.blankLines; i++) {
+        ensureSpace(20);
+        drawRule(y, '0.7');
         y -= 18;
       }
     }
-    y -= 10;
+    y -= 8;
   });
 
-  if (currentPageOps.length > 0) pageContents.push(currentPageOps.join('\n'));
+  flushPage();
+  if (!pages.length) {
+    pages.push('');
+  }
 
-  // Build PDF objects
+  const footer = (pageNumber) => {
+    const text = `Confidential - generated for ${generatedBy} | ${reference} | Page ${pageNumber} of ${pages.length}`;
+    return [
+      'BT',
+      `${FONT_R} 8 Tf`,
+      '0.5 g',
+      `1 0 0 1 ${MARGIN} ${MARGIN - 18} Tm`,
+      `(${escapePdfString(text)}) Tj`,
+      'ET',
+    ].join('\n');
+  };
+
+  // 1 Catalog, 2 Pages, 3 Helvetica, 4 Helvetica-Bold, then page/content pairs.
   const objects = [];
-  let objNum = 1;
+  objects[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[1] = '';
+  objects[2] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
 
-  // Catalog
-  objects.push(pdfObject(objNum++, `<< /Type /Catalog /Pages ${objNum} 0 R >>`));
-  const pagesObj = objNum++;
-
-  // Pages
   const kids = [];
-  for (let i = 0; i < pageContents.length; i++) {
-    kids.push(`${objNum + 1 + i * 2} 0 R`);
-  }
-  objects.push(pdfObject(pagesObj, `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pageContents.length} >>`));
+  pages.forEach((content, index) => {
+    const contentNum = 5 + index * 2;
+    const pageNum = contentNum + 1;
+    const combined = `${content}\n${footer(index + 1)}`;
+    objects[contentNum - 1] = streamContent(combined);
+    kids.push(`${pageNum} 0 R`);
+    objects[pageNum - 1] =
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+      `/Resources << /ProcSet [/PDF /Text] /Font << /F1 3 0 R /F2 4 0 R >> >> ` +
+      `/Contents ${contentNum} 0 R >>`;
+  });
+  objects[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
 
-  // Font resources (shared)
-  const fontObj = objNum++;
-  objects.push(pdfObject(fontObj, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`));
-  const fontBoldObj = objNum++;
-  objects.push(pdfObject(fontBoldObj, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>`));
-
-  // Each page
-  const pageObjs = [];
-  const contentObjs = [];
-  for (let i = 0; i < pageContents.length; i++) {
-    const contentObjNum = objNum++;
-    contentObjs.push(contentObjNum);
-    objects.push(pdfObject(contentObjNum, streamContent(pageContents[i])));
-    const pageObjNum = objNum++;
-    pageObjs.push(pageObjNum);
-    const resources = `<< /ProcSet [/PDF /Text] /Font << /F1 ${fontObj} 0 R /F2 ${fontBoldObj} 0 R >> >>`;
-    objects.push(pdfObject(pageObjNum, `<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources ${resources} /Contents ${contentObjNum} 0 R >>`));
-  }
-
-  // Footer content for each page (page numbers)
-  const footerContents = [];
-  for (let i = 0; i < pageContents.length; i++) {
-    const ops = [];
-    ops.push('BT');
-    ops.push(`/F1 8 Tf`);
-    ops.push('0.5 g');
-    const footerText = `Confidential - generated for ${generatedBy} | ${reference} | Page ${i + 1} of ${pageContents.length}`;
-    const fw = footerText.length * 4; // rough width
-    ops.push(`${(PAGE_W - fw) / 2} ${MARGIN - 30} Td`);
-    ops.push(`(${escapePdfString(footerText)}) Tj`);
-    ops.push('ET');
-    footerContents.push(ops.join('\n'));
-  }
-
-  // Update page objects to include footer in content stream (combine main + footer)
-  // Actually simpler: append footer to each content stream
-  for (let i = 0; i < contentObjs.length; i++) {
-    const contentNum = contentObjs[i];
-    // Rebuild content with footer appended
-    const main = pageContents[i];
-    const footer = footerContents[i];
-    const combined = main + '\n' + footer;
-    const len = Buffer.byteLength(combined, 'utf8');
-    objects[contentNum - 1] = pdfObject(contentNum, `<< /Length ${len} >>\nstream\n${combined}\nendstream\n`);
-  }
-
-  // Cross-reference table
-  let xref = 'xref\n';
-  xref += `0 ${objNum}\n`;
-  xref += '0000000000 65535 f \n';
-  let offset = 0;
+  const header = '%PDF-1.4\n';
+  const parts = [header];
   const offsets = [];
-  let pdfHeader = '%PDF-1.4\n';
-  offsets.push(offset);
-  offset += Buffer.byteLength(pdfHeader, 'utf8');
+  let offset = toLatin1(header).length;
+
   for (let i = 0; i < objects.length; i++) {
     offsets.push(offset);
-    offset += Buffer.byteLength(objects[i], 'utf8');
-  }
-  for (let i = 1; i < objNum; i++) {
-    xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    const obj = `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+    parts.push(obj);
+    offset += toLatin1(obj).length;
   }
 
-  const startxref = offset;
-  const trailer = `trailer\n<< /Size ${objNum} /Root 1 0 R >>\nstartxref\n${startxref}\n%%EOF\n`;
+  let xref = `xref\n0 ${objects.length + 1}\n`;
+  xref += '0000000000 65535 f \n';
+  for (const objOffset of offsets) {
+    xref += `${String(objOffset).padStart(10, '0')} 00000 n \n`;
+  }
+  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${offset}\n%%EOF\n`;
+  parts.push(xref, trailer);
 
-  const parts = [pdfHeader, ...objects, xref, trailer];
-  return Buffer.concat(parts.map((p) => Buffer.from(p, 'utf8')));
+  return Buffer.concat(parts.map((part) => toLatin1(part)));
 }
 
 module.exports = { buildPdf };

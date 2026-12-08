@@ -284,7 +284,7 @@ export default function TaxAdvisorDashboardPage() {
                             <option value="closed">Closed</option>
                           </select>
                           <Link
-                            href={`/tax-advisory/${req.id}`}
+                            href={`/executive/tax-advisor/${req.id}`}
                             className="rounded border border-[#0f1e42] px-2 py-1 text-[11px] font-semibold text-[#0f1e42] hover:bg-[#0f1e42] hover:text-white"
                           >
                             Open

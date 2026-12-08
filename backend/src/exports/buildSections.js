@@ -2,7 +2,17 @@ const { clean, label } = require('./sanitize');
 
 const fmt = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '-');
 
+const asArray = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) return value.split(',').map((v) => v.trim()).filter(Boolean);
+  return [];
+};
+
+const yesNo = (value) => (value === null || value === undefined ? '-' : value ? 'Yes' : 'No');
+
 function buildSections(r) {
+  const services = asArray(r.services);
+
   const sections = [
     {
       title: 'Request summary',
@@ -10,7 +20,10 @@ function buildSections(r) {
         ['Reference', r.reference],
         ['Status', label(r.status)],
         ['Submitted', fmt(r.created_at)],
+        ['Last updated', fmt(r.updated_at)],
         ['Assigned advisor', r.assigned_to_name || '-'],
+        ['Approved at', fmt(r.approved_at)],
+        ['Approved by', r.approved_by_name || '-'],
         ['Customer type', label(r.customer_type)],
         ['Urgency', label(r.urgency || 'general')],
       ],
@@ -22,9 +35,10 @@ function buildSections(r) {
         ['Preferred name', r.preferred_name || '-'],
         ['Phone', r.phone],
         ['Email', r.email],
-        ['City / district', [r.city, r.district].filter(Boolean).join(', ') || '-'],
-        ['Preferred contact', label(r.comm_method || '')],
-        ['Preferred language', r.preferred_language || '-'],
+        ['City', r.city || '-'],
+        ['District', r.district || '-'],
+        ['Preferred contact method', label(r.comm_method || '')],
+        ['Preferred language', label(r.preferred_language || '')],
         ['Best time to contact', r.best_time_contact || '-'],
       ],
     },
@@ -46,20 +60,27 @@ function buildSections(r) {
         ['Business start date', fmt(r.business_start_date)],
         ['Contact person', r.contact_person || '-'],
         ['Contact person role', r.contact_person_role || '-'],
-        ['Authorized to act', r.is_authorized ? 'Yes' : 'No'],
+        ['Authorized to act', yesNo(r.is_authorized)],
       ],
     });
+  }
+
+  const serviceRows = [
+    ['Services requested', services.map(label).join(', ') || '-'],
+  ];
+  if (services.includes('other')) {
+    serviceRows.push(['Other service description', r.other_service || '-']);
   }
 
   sections.push(
     {
       title: 'Tax service and matter',
       rows: [
-        ['Services requested', (r.services || []).map(label).join(', ') || '-'],
+        ...serviceRows,
         ['Tax period / financial year', r.tax_period || '-'],
         ['Approximate amount involved (RWF)', r.amount_involved || '-'],
         ['Issue stage', label(r.issue_stage || '')],
-        ['Have you contacted RRA?', r.contacted_rra ? 'Yes' : 'No'],
+        ['Have you contacted RRA?', yesNo(r.contacted_rra)],
         ['Dispute / penalty / audit', label(r.dispute_kind || 'none')],
         ['Pending matter', label(r.pending_matter || 'none')],
         ['Desired outcome', r.desired_outcome || '-'],
@@ -69,26 +90,37 @@ function buildSections(r) {
       ],
     },
     {
+      title: 'Conflict check',
+      rows: [
+        ['Existing client?', yesNo(r.existing_client)],
+        ['Other adviser involved', r.other_advisor || '-'],
+        ['Consent to contact third parties?', yesNo(r.consent_contact_third_party)],
+      ],
+    },
+    {
       title: 'RRA notices and deadlines',
       rows: [
-        ['Has RRA notice?', r.has_rra_notice ? 'Yes' : 'No'],
+        ['Has RRA notice?', yesNo(r.has_rra_notice)],
         ['Notice received date', fmt(r.notice_received_date)],
         ['Response deadline', fmt(r.notice_deadline)],
-        ['Filing deadline?', r.has_filing_deadline ? 'Yes' : 'No'],
+        ['Filing deadline?', yesNo(r.has_filing_deadline)],
         ['Filing deadline date', fmt(r.filing_deadline)],
       ],
     },
     {
       title: 'Tax and compliance status',
       rows: [
-        ['Registered with RRA?', r.rra_registered ? 'Yes' : 'No'],
-        ['Has TIN?', r.has_tin ? 'Yes' : 'No'],
-        ['VAT registered?', r.vat_registered ? 'Yes' : 'No'],
-        ['PAYE registered (employer)?', r.paye_registered ? 'Yes' : 'No'],
-        ['Declarations up to date?', r.declarations_current ? 'Yes' : 'No'],
-        ['Unpaid taxes or penalties?', r.unpaid_taxes ? 'Yes' : 'No'],
-        ['Received tax assessment?', r.has_assessment ? 'Yes' : 'No'],
-        ['Filed objection or appeal before?', r.previous_objection ? 'Yes' : 'No'],
+        ['Registered with RRA?', yesNo(r.rra_registered)],
+        ['Has TIN?', yesNo(r.has_tin)],
+        ['VAT registered?', yesNo(r.vat_registered)],
+        ['PAYE registered (employer)?', yesNo(r.paye_registered)],
+        ['Declarations up to date?', yesNo(r.declarations_current)],
+        ['Unpaid taxes or penalties?', yesNo(r.unpaid_taxes)],
+        ['Received tax assessment?', yesNo(r.has_assessment)],
+        ['Filed objection or appeal before?', yesNo(r.previous_objection)],
+        ['Books and records available?', yesNo(r.books_available)],
+        ['Current accounting / tax handler', r.current_advisor || '-'],
+        ['Accounting system', r.accounting_system || '-'],
       ],
     },
     {
@@ -105,33 +137,34 @@ function buildSections(r) {
     {
       title: 'Records and documents',
       rows: [
-        ['Records available', (r.records_available || []).map(label).join(', ') || '-'],
-        ['Documents planned', (r.planned_documents || []).map(label).join(', ') || '-'],
+        ['Records available', asArray(r.records_available).map(label).join(', ') || '-'],
+        ['Documents planned', asArray(r.planned_documents).map(label).join(', ') || '-'],
         ['Uploaded documents', (r.documents || []).length
-          ? r.documents.map(d => `${d.filename} (${d.sizeLabel || d.size_bytes} bytes, ${d.mimeType || d.mime_type})`).join('; ')
+          ? r.documents.map(d => `${d.filename} (${d.sizeLabel || `${d.size_bytes} bytes`}, ${d.mimeType || d.mime_type})`).join('; ')
           : 'None uploaded'],
       ],
     },
     {
       title: 'Consent and declarations',
       rows: [
-        ['Consent to process?', r.consent_process ? 'Yes' : 'No'],
+        ['Consent to process?', yesNo(r.consent_process)],
         ['Consent given at', fmt(r.consent_at)],
-        ['Accuracy confirmed?', r.accuracy_confirmed ? 'Yes' : 'No'],
-        ['WhatsApp contact?', r.consent_whatsapp ? 'Yes' : 'No'],
-        ['Marketing consent?', r.consent_marketing ? 'Yes' : 'No'],
+        ['Accuracy confirmed?', yesNo(r.accuracy_confirmed)],
+        ['WhatsApp contact?', yesNo(r.consent_whatsapp)],
+        ['Marketing consent?', yesNo(r.consent_marketing)],
+        ['Privacy policy version', r.consent_policy_version || '-'],
       ],
     },
     {
       title: 'Status history',
       rows: (r.history || []).length
-        ? r.history.map(h => [fmt(h.created_at || h.at), `${label(h.from_status || h.from || 'new')} \u2192 ${label(h.to_status || h.to)}`])
+        ? r.history.map(h => [fmt(h.created_at || h.at), `${label(h.from_status || h.from || 'new')} \u2192 ${label(h.to_status || h.to)}${h.note ? ` (${h.note})` : ''}`])
         : [['History', 'No changes recorded']],
     },
   );
 
   // Advisor notes (internal)
-  const notes = (r.advisor_notes || []).map(n => [`${n.author_name} \u00b7 ${fmt(n.created_at)}`, n.body]);
+  const notes = (r.advisor_notes || []).map(n => [`${n.author_name || n.authorName || 'Unknown'} \u00b7 ${fmt(n.created_at)}`, n.body]);
   sections.push({
     title: 'Advisor notes (internal)',
     rows: notes.length ? notes : [['Notes', '(none recorded)']],

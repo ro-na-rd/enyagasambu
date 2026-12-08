@@ -36,9 +36,12 @@ function tableCell(text, { bold = false, width = 32, shade = false } = {}) {
   const shadeXml = shade ? '<w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/>' : '';
   const borders = '<w:tcBorders><w:top w:val="single" w:sz="4" w:color="E5E7EB"/><w:bottom w:val="single" w:sz="4" w:color="E5E7EB"/><w:left w:val="nil"/><w:right w:val="nil"/></w:tcBorders>';
   const pPr = `<w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/></w:pPr>`;
-  const runs = text.split('\n').map((line) => textRun(line, { bold, size: 20 })).join('');
+  const runs = String(text)
+    .split('\n')
+    .map((line, index) => `${index ? '<w:r><w:br/></w:r>' : ''}${textRun(line, { bold, size: 20 })}`)
+    .join('');
   const inner = shade ? `<w:p>${pPr}${runs}</w:p>` : `<w:p>${runs}</w:p>`;
-  return `<w:tc>${borders}${shadeXml}<w:tcW w:w="${width * 100}" w:type="dxa"/><w:vAlign w:val="center"/>${inner}</w:tc}`;
+  return `<w:tc>${borders}${shadeXml}<w:tcW w:w="${width * 100}" w:type="dxa"/><w:vAlign w:val="center"/>${inner}</w:tc>`;
 }
 
 function table(rows, { labelWidth = 32, valueWidth = 68 } = {}) {
@@ -86,6 +89,7 @@ function buildDocx({ reference, sections, generatedBy }) {
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
 </Types>`;
 
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -134,10 +138,10 @@ function buildDocx({ reference, sections, generatedBy }) {
 
 function buildZipEntry(name, data, offset) {
   const nameBuf = Buffer.from(name, 'utf8');
-  const flags = 0x0008; // UTF-8 names
+  const flags = 0x0800; // UTF-8 names (no data descriptor)
   const method = 0; // stored (no compression) for simplicity
   const modifiedTime = 0;
-  const modifiedDate = 0;
+  const modifiedDate = 33; // 1980-01-01 in DOS date format
   const crc32 = crc32Buf(data);
   const compressedSize = data.length;
   const uncompressedSize = data.length;

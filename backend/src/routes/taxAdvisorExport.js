@@ -44,13 +44,15 @@ router.get(
         `SELECT r.*,
                 GROUP_CONCAT(s.service ORDER BY s.service) AS services,
                 COALESCE(d.doc_count, 0) AS document_count,
-                assignee.username AS assigned_to_name
+                assignee.username AS assigned_to_name,
+                approver.username AS approved_by_name
          FROM advisory_requests r
          LEFT JOIN advisory_request_services s ON s.request_id = r.id
          LEFT JOIN (
            SELECT request_id, COUNT(*) AS doc_count FROM advisory_request_documents GROUP BY request_id
          ) d ON d.request_id = r.id
          LEFT JOIN staff assignee ON assignee.id = r.assigned_to
+         LEFT JOIN staff approver ON approver.id = r.approved_by
          WHERE r.id = ?
          GROUP BY r.id`,
         [id]
@@ -103,9 +105,19 @@ router.get(
         authorName: n.author_name || 'Unknown',
       }));
 
+      const parseList = (value) => {
+        if (!value) return [];
+        try {
+          const parsed = JSON.parse(value);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return String(value).split(',').map((item) => item.trim()).filter(Boolean);
+        }
+      };
+
       request.services = request.services ? request.services.split(',') : [];
-      request.records_available = request.records_available ? JSON.parse(request.records_available) : [];
-      request.planned_documents = request.planned_documents ? JSON.parse(request.planned_documents) : [];
+      request.records_available = parseList(request.records_available);
+      request.planned_documents = parseList(request.planned_documents);
       request.advisor_notes = request.advisor_notes || [];
 
       const sections = buildSections(request);
