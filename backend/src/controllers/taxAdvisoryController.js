@@ -117,6 +117,24 @@ function newReference() {
   return `TAX-${year}-${String(n).padStart(6, '0')}`;
 }
 
+async function findSpecialist(conn, specialistId) {
+  const [[specialist]] = await conn.query(
+    'SELECT id, username FROM staff WHERE id = ? AND is_active = 1 AND executive_role = ?',
+    [specialistId, TAX_ADVISORY_SPECIALIST_ROLE]
+  );
+  return specialist || null;
+}
+
+async function findStaffName(conn, staffId) {
+  if (!staffId) return null;
+  const [[staff]] = await conn.query('SELECT username FROM staff WHERE id = ?', [staffId]);
+  return staff ? staff.username : null;
+}
+
+function assignmentNote(from, to) {
+  return from ? `Reassigned from ${from} to ${to}` : `Assigned to ${to}`;
+}
+
 exports.submit = async (req, res) => {
   const body = getPayload(req);
   const errors = V.validateTaxAdvisoryRequest(body);
@@ -327,29 +345,57 @@ exports.approve = async (req, res) => {
       await conn.rollback();
       return res.status(404).json({ message: 'Request not found' });
     }
-    if (request.approved_at) {
-      await conn.rollback();
-      return res.status(409).json({ message: 'This request has already been approved' });
-    }
-    const [[specialist]] = await conn.query(
-      'SELECT id, username FROM staff WHERE id = ? AND is_active = 1 AND executive_role = ?',
-      [specialistId, TAX_ADVISORY_SPECIALIST_ROLE]
-    );
+    const specialist = await findSpecialist(conn, specialistId);
     if (!specialist) {
       await conn.rollback();
       return res.status(400).json({ message: 'Selected staff member is not an active Tax Advisory Client Support Specialist' });
     }
-    await conn.query(
-      'UPDATE advisory_requests SET status = ?, assigned_to = ?, approved_by = ?, approved_at = NOW() WHERE id = ?',
-      ['approved', specialistId, req.user.id, id]
-    );
-    await conn.query(
-      'INSERT INTO advisory_request_status_history (request_id, from_status, to_status, note, changed_by) VALUES (?, ?, ?, ?, ?)',
-      [id, request.status, 'approved', note || `Approved and assigned to ${specialist.username}`, req.user.id]
-    );
+
+    const previousAssigneeName = await findStaffName(conn, request.assigned_to);
+    const isReassignment = Boolean(request.assigned_to) && request.assigned_to !== specialistId;
+    const alreadyApprovedHere = Boolean(request.approved_at) && request.assigned_to === specialistId && !isReassignment;
+
+    if (alreadyApprovedHere) {
+      await conn.rollback();
+      return res.json({
+        message: 'Request is already approved and assigned to this specialist',
+        assignedTo: { id: specialist.id, name: specialist.username },
+      });
+    }
+
+    if (request.approved_at) {
+      await conn.query('UPDATE advisory_requests SET assigned_to = ? WHERE id = ?', [specialistId, id]);
+      await conn.query(
+        'INSERT INTO advisory_request_status_history (request_id, from_status, to_status, note, changed_by) VALUES (?, ?, ?, ?, ?)',
+        [id, request.status, request.status, note || assignmentNote(previousAssigneeName, specialist.username), req.user.id]
+      );
+    } else {
+      await conn.query(
+        'UPDATE advisory_requests SET status = ?, assigned_to = ?, approved_by = ?, approved_at = NOW() WHERE id = ?',
+        ['approved', specialistId, req.user.id, id]
+      );
+      await conn.query(
+        'INSERT INTO advisory_request_status_history (request_id, from_status, to_status, note, changed_by) VALUES (?, ?, ?, ?, ?)',
+        [id, request.status, 'approved', note || (previousAssigneeName
+          ? assignmentNote(previousAssigneeName, specialist.username)
+          : `Approved and assigned to ${specialist.username}`), req.user.id]
+      );
+    }
     await conn.commit();
-    await notifyStaff(specialistId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was approved and assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
-    return res.json({ message: 'Request approved and assigned', assignedTo: { id: specialist.id, name: specialist.username } });
+
+    try {
+      await notifyStaff(specialistId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
+      if (isReassignment && request.assigned_to) {
+        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${specialist.username}.`, 'tax-advisory', `/tax-advisory/${id}`);
+      }
+    } catch (notifyErr) {
+      logger.error('[TaxAdvisory] approval notification failed:', notifyErr);
+    }
+
+    return res.json({
+      message: request.approved_at ? 'Request reassigned' : 'Request approved and assigned',
+      assignedTo: { id: specialist.id, name: specialist.username },
+    });
   } catch (err) {
     await conn.rollback();
     logger.error('[TaxAdvisory] approve error:', err);
@@ -377,28 +423,50 @@ exports.assign = async (req, res) => {
   if (!Number.isInteger(staffId) || staffId <= 0) {
     return res.status(400).json({ message: 'staffId is required' });
   }
+  const conn = await pool.getConnection();
   try {
     const id = Number(req.params.id);
-    const [rows] = await pool.query('SELECT reference, full_name, status, assigned_to FROM advisory_requests WHERE id = ?', [id]);
-    if (!rows.length) return res.status(404).json({ message: 'Request not found' });
-    const [[staff]] = await pool.query(
-      'SELECT id, username FROM staff WHERE id = ? AND is_active = 1 AND executive_role = ?',
-      [staffId, TAX_ADVISORY_SPECIALIST_ROLE]
+    await conn.beginTransaction();
+    const [[request]] = await conn.query(
+      'SELECT reference, full_name, status, assigned_to FROM advisory_requests WHERE id = ? FOR UPDATE',
+      [id]
     );
-    if (!staff) return res.status(400).json({ message: 'Selected staff member is not an active Tax Advisory Client Support Specialist' });
-    if (rows[0].assigned_to === staffId) {
+    if (!request) {
+      await conn.rollback();
+      return res.status(404).json({ message: 'Request not found' });
+    }
+    const staff = await findSpecialist(conn, staffId);
+    if (!staff) {
+      await conn.rollback();
+      return res.status(400).json({ message: 'Selected staff member is not an active Tax Advisory Client Support Specialist' });
+    }
+    if (request.assigned_to === staffId) {
+      await conn.rollback();
       return res.json({ message: 'Request is already assigned to this tax advisory specialist', assignedTo: { id: staff.id, name: staff.username } });
     }
-    await pool.query('UPDATE advisory_requests SET assigned_to = ? WHERE id = ?', [staffId, id]);
-    await pool.query(
+    const previousAssigneeName = await findStaffName(conn, request.assigned_to);
+    await conn.query('UPDATE advisory_requests SET assigned_to = ? WHERE id = ?', [staffId, id]);
+    await conn.query(
       'INSERT INTO advisory_request_status_history (request_id, from_status, to_status, note, changed_by) VALUES (?, ?, ?, ?, ?)',
-      [id, rows[0].status, rows[0].status, `Assigned to ${staff.username}`, req.user?.id || null]
+      [id, request.status, request.status, V.str(req.body?.note).slice(0, 500) || assignmentNote(previousAssigneeName, staff.username), req.user?.id || null]
     );
-    await notifyStaff(staffId, 'Tax advisory request assigned', `${rows[0].reference}: ${rows[0].full_name} was assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
+    await conn.commit();
+
+    try {
+      await notifyStaff(staffId, 'Tax advisory request assigned', `${request.reference}: ${request.full_name} was assigned to you.`, 'tax-advisory', `/tax-advisory/${id}`);
+      if (request.assigned_to) {
+        await notifyStaff(request.assigned_to, 'Tax advisory request reassigned', `${request.reference}: ${request.full_name} was reassigned to ${staff.username}.`, 'tax-advisory', `/tax-advisory/${id}`);
+      }
+    } catch (notifyErr) {
+      logger.error('[TaxAdvisory] assignment notification failed:', notifyErr);
+    }
     res.json({ message: 'Request assigned', assignedTo: { id: staff.id, name: staff.username } });
   } catch (err) {
+    await conn.rollback();
     logger.error('[TaxAdvisory] assign error:', err);
     res.status(500).json({ message: 'Server error' });
+  } finally {
+    conn.release();
   }
 };
 
