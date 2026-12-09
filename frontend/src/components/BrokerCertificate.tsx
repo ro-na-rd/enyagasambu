@@ -88,7 +88,7 @@ function BrokerBack({ qr, services }: { qr: string; services: string[] }) {
   const contacts = [
     { ic: <Globe size={19} color={NAVY} />, label: 'Website', val: `www.${SITE_DOMAIN}`, labelTop: 57, iconTop: 61 },
     { ic: <Mail size={19} color={NAVY} />, label: 'Email', val: `info@${SITE_DOMAIN}`, labelTop: 103, iconTop: 107 },
-    { ic: <Phone size={19} color={NAVY} />, label: 'Emergency Contact', val: '+250 788 300 003', labelTop: 144, iconTop: 148 },
+    { ic: <Phone size={19} color={NAVY} />, label: 'Emergency Contact', val: '+250 781 687 719', labelTop: 144, iconTop: 148 },
   ];
 
   return (

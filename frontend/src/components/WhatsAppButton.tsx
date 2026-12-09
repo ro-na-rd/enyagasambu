@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 
-const WHATSAPP_NUMBER = '250781987716';
+const WHATSAPP_NUMBER = '250781687719';
 const GREEN = '#25D366';
 const NAVY = '#0f1e42';
 

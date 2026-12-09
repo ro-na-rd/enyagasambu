@@ -138,7 +138,7 @@ export default function Footer() {
             <p className="text-sm font-semibold uppercase tracking-wider text-white/40">{T.contact}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-white/70">
               <li className="flex items-center gap-2.5"><MapPin size={15} className="shrink-0 text-[#E85D04]" /> {get('footer.address', 'Kigali, Rwanda')}</li>
-              <li className="flex items-center gap-2.5"><Phone size={15} className="shrink-0 text-[#E85D04]" /> {get('footer.phone', '0781987716')}</li>
+              <li className="flex items-center gap-2.5"><Phone size={15} className="shrink-0 text-[#E85D04]" /> {get('footer.phone', '0781687719')}</li>
               <li className="flex items-center gap-2.5"><Mail size={15} className="shrink-0 text-[#E85D04]" /> {get('footer.email', 'Enyagasambu@gmail.com')}</li>
             </ul>
 

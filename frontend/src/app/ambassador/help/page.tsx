@@ -42,7 +42,7 @@ export default function AmbassadorHelpPage() {
             <p className="text-sm text-gray-600 mb-4">Need help? Reach out to our support team.</p>
             <div className="space-y-2">
               <p className="text-sm text-gray-700"><span className="font-semibold">Email:</span> support@enyagasambu.rw</p>
-              <p className="text-sm text-gray-700"><span className="font-semibold">Phone:</span> +250 788 123 456</p>
+              <p className="text-sm text-gray-700"><span className="font-semibold">Phone:</span> +250 781 687 719</p>
               <p className="text-sm text-gray-700"><span className="font-semibold">Hours:</span> Mon-Fri, 8:00 AM - 5:00 PM</p>
             </div>
           </div>

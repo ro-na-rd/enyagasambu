@@ -108,7 +108,7 @@ function BrokerBack({ qr }: { qr: string }) {
           {[
             { icon: <Globe size={9} />, label: 'Website',   val: `www.${SITE_DOMAIN}` },
             { icon: <Mail size={9} />, label: 'Email',     val: `info@${SITE_DOMAIN}` },
-            { icon: <Phone size={9} />, label: 'Emergency', val: '0788 300 003' },
+            { icon: <Phone size={9} />, label: 'Emergency', val: '0781 687 719' },
           ].map(({ icon, label, val }) => (
             <div key={label} style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 8.5, color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 3 }}><span>{icon}</span><span>{label}</span></div>
