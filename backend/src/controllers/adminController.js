@@ -7,6 +7,9 @@ const { loadCategoryFields, sanitizeAttributes, parseAttributes } = require('../
 const { logger } = require('../config/logger');
 const { getOrCreateStaffMarketplaceUser } = require('../services/marketplaceUserService');
 
+const DEFAULT_LISTING_DURATION_DAYS = 90;
+const MAX_LISTING_DURATION_DAYS = 365;
+
 exports.getStats = async (req, res) => {
   try {
     const [[{ totalUsers }]] = await pool.query('SELECT COUNT(*) AS totalUsers FROM users');
@@ -294,21 +297,34 @@ exports.toggleListingStatus = async (req, res) => {
   if (!['active', 'disabled', 'sold', 'expired'].includes(status)) {
     return res.status(400).json({ message: 'Invalid status' });
   }
+
+  let durationDays = null;
+  if (status === 'active') {
+    const raw = req.body?.duration_days;
+    durationDays = raw === undefined || raw === null || raw === ''
+      ? DEFAULT_LISTING_DURATION_DAYS
+      : Number(raw);
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > MAX_LISTING_DURATION_DAYS) {
+      return res.status(400).json({ message: `Duration must be a whole number of days between 1 and ${MAX_LISTING_DURATION_DAYS}` });
+    }
+  }
+
   try {
     const [result] = status === 'active'
       ? await pool.query(
-        `UPDATE listings
-         SET status = 'active',
-             expires_at = CASE
-               WHEN expires_at IS NULL OR expires_at <= NOW() THEN DATE_ADD(NOW(), INTERVAL 90 DAY)
-               ELSE expires_at
-             END
-         WHERE id = ?`,
-        [id]
+        "UPDATE listings SET status = 'active', expires_at = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE id = ?",
+        [durationDays, id]
       )
       : await pool.query('UPDATE listings SET status = ? WHERE id = ?', [status, id]);
     if (result.affectedRows === 0) return res.status(404).json({ message: 'Listing not found' });
-    return res.json({ message: `Listing status changed to ${status}` });
+    if (status !== 'active') {
+      return res.json({ message: `Listing status changed to ${status}` });
+    }
+    const [[listing]] = await pool.query('SELECT expires_at FROM listings WHERE id = ?', [id]);
+    return res.json({
+      message: `Listing reposted for ${durationDays} day${durationDays === 1 ? '' : 's'}`,
+      expires_at: listing?.expires_at ?? null,
+    });
   } catch (err) {
     logger.error(err);
     return res.status(500).json({ message: 'Server error' });

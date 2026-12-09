@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 process.env.S3_PUBLIC_URL = 'https://example.test';
 
 const pool = require('../src/config/db');
-const { getAdminListing } = require('../src/controllers/adminController');
+const { getAdminListing, toggleListingStatus } = require('../src/controllers/adminController');
 
 function createResponse() {
   return {
@@ -55,4 +55,79 @@ test('getAdminListing returns 404 for a missing listing', async (t) => {
 
   assert.equal(res.statusCode, 404);
   assert.deepEqual(res.body, { message: 'Listing not found' });
+});
+
+test('toggleListingStatus reposts a listing for the requested number of days', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  const calls = [];
+  pool.query = async (sql, params) => {
+    calls.push({ sql, params });
+    if (sql.startsWith('UPDATE listings')) return [{ affectedRows: 1 }, []];
+    if (sql === 'SELECT expires_at FROM listings WHERE id = ?') {
+      return [[{ expires_at: '2027-03-10T00:00:00.000Z' }], []];
+    }
+    throw new Error(`Unexpected query: ${sql}`);
+  };
+
+  const res = createResponse();
+  await toggleListingStatus({ params: { id: '5' }, body: { status: 'active', duration_days: 30 } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.message, 'Listing reposted for 30 days');
+  assert.equal(res.body.expires_at, '2027-03-10T00:00:00.000Z');
+  assert.deepEqual(calls[0].params, [30, '5']);
+  assert.match(calls[0].sql, /DATE_ADD\(NOW\(\), INTERVAL \? DAY\)/);
+});
+
+test('toggleListingStatus defaults to 90 days when no duration is supplied', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  let updateParams = null;
+  pool.query = async (sql, params) => {
+    if (sql.startsWith('UPDATE listings')) { updateParams = params; return [{ affectedRows: 1 }, []]; }
+    return [[{ expires_at: null }], []];
+  };
+
+  const res = createResponse();
+  await toggleListingStatus({ params: { id: '5' }, body: { status: 'active' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.message, 'Listing reposted for 90 days');
+  assert.deepEqual(updateParams, [90, '5']);
+});
+
+test('toggleListingStatus rejects an out-of-range or non-numeric duration', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  let queried = false;
+  pool.query = async () => { queried = true; return [[], []]; };
+
+  for (const duration_days of [0, 366, 'abc', 1.5]) {
+    const res = createResponse();
+    await toggleListingStatus({ params: { id: '5' }, body: { status: 'active', duration_days } }, res);
+    assert.equal(res.statusCode, 400, `expected 400 for duration ${duration_days}`);
+  }
+  assert.equal(queried, false);
+});
+
+test('toggleListingStatus leaves expires_at untouched for non-active status changes', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  const calls = [];
+  pool.query = async (sql, params) => {
+    calls.push({ sql, params });
+    return [{ affectedRows: 1 }, []];
+  };
+
+  const res = createResponse();
+  await toggleListingStatus({ params: { id: '5' }, body: { status: 'sold' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(calls[0].params, ['sold', '5']);
+  assert.doesNotMatch(calls[0].sql, /expires_at/);
 });

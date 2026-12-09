@@ -39,6 +39,11 @@ export default function AdminListingsPage() {
   const [total, setTotal] = useState(0);
   const [fetching, setFetching] = useState(true);
 
+  const [reactivateTarget, setReactivateTarget] = useState<Listing | null>(null);
+  const [reactivateDays, setReactivateDays] = useState('90');
+  const [reactivateSaving, setReactivateSaving] = useState(false);
+  const [reactivateError, setReactivateError] = useState('');
+
   const [showCreate, setShowCreate] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [createLoading, setCreateLoading] = useState(false);
@@ -163,6 +168,43 @@ export default function AdminListingsPage() {
   const handleToggleStatus = async (id: number, newStatus: string) => {
     await api.patch(`/admin/listings/${id}/status`, { status: newStatus });
     load(search, statusFilter);
+  };
+
+  const openReactivate = (listing: Listing) => {
+    setReactivateTarget(listing);
+    setReactivateDays('90');
+    setReactivateError('');
+    setCreateSuccess('');
+  };
+
+  const confirmReactivate = async () => {
+    if (!reactivateTarget) return;
+    const days = Number(reactivateDays);
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      setReactivateError('Enter a whole number of days between 1 and 365.');
+      return;
+    }
+    setReactivateSaving(true);
+    setReactivateError('');
+    try {
+      const { data } = await api.patch(`/admin/listings/${reactivateTarget.id}/status`, {
+        status: 'active',
+        duration_days: days,
+      });
+      const unit = days === 1 ? 'day' : 'days';
+      const until = data?.expires_at ? new Date(data.expires_at).toLocaleDateString() : null;
+      setCreateSuccess(until
+        ? `${reactivateTarget.title} reposted for ${days} ${unit}, live until ${until}.`
+        : `${reactivateTarget.title} reposted for ${days} ${unit}.`);
+      setReactivateTarget(null);
+      setFetching(true);
+      load(search, statusFilter);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setReactivateError(msg || 'Failed to repost this listing.');
+    } finally {
+      setReactivateSaving(false);
+    }
   };
 
   const parseAttributes = (value: ListingDetails['attributes']): Record<string, string> => {
@@ -353,14 +395,14 @@ export default function AdminListingsPage() {
                             className="text-xs font-semibold hover:underline text-red-400 hover:text-red-300">Disable</button>
                         </>
                       ) : l.status === 'disabled' ? (
-                        <button onClick={() => handleToggleStatus(l.id, 'active')}
+                        <button onClick={() => openReactivate(l)}
                           className="text-xs font-semibold hover:underline text-green-400 hover:text-green-300">Enable</button>
                       ) : l.status === 'sold' ? (
-                        <button onClick={() => handleToggleStatus(l.id, 'active')}
+                        <button onClick={() => openReactivate(l)}
                           className="text-xs font-semibold hover:underline text-green-400 hover:text-green-300">Reactivate</button>
                       ) : l.status === 'expired' ? (
-                        <button onClick={() => handleToggleStatus(l.id, 'active')}
-                          className="text-xs font-semibold hover:underline text-green-400 hover:text-green-300">Activate for 90 days</button>
+                        <button onClick={() => openReactivate(l)}
+                          className="text-xs font-semibold hover:underline text-green-400 hover:text-green-300">Repost</button>
                       ) : null}
                       <button onClick={() => openEdit(l.id)}
                         className="text-xs font-semibold hover:underline text-[#E85D04] hover:text-[#c44d00]">Edit</button>
@@ -668,6 +710,61 @@ export default function AdminListingsPage() {
                 </>}
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {reactivateTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between" style={{ background: NAVY }}>
+              <div>
+                <h2 className="text-white font-bold">Repost listing</h2>
+                <p className="text-white/60 text-xs mt-0.5">Set how long it should stay live</p>
+              </div>
+              <button type="button" onClick={() => setReactivateTarget(null)} className="text-white/70 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                <p className="text-sm font-semibold text-gray-900">{reactivateTarget.title}</p>
+                <p className="mt-0.5 text-xs text-gray-500">Currently {reactivateTarget.status}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Time to stay live (days)</label>
+                <input type="number" min={1} max={365} value={reactivateDays}
+                  onChange={(e) => setReactivateDays(e.target.value)} className={inputCls} />
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {[7, 30, 60, 90, 180].map((d) => (
+                    <button key={d} type="button" onClick={() => setReactivateDays(String(d))}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-lg border transition"
+                      style={Number(reactivateDays) === d
+                        ? { background: ORG, borderColor: ORG, color: '#fff' }
+                        : { borderColor: '#d0d7de', color: '#555' }}>
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+                {reactivateError && <p className="mt-2 text-xs text-red-600">{reactivateError}</p>}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-1">
+                <button type="button" onClick={() => setReactivateTarget(null)} disabled={reactivateSaving}
+                  className="px-5 py-2.5 rounded-lg text-sm font-semibold border transition disabled:opacity-60"
+                  style={{ borderColor: '#d0d7de', color: '#555' }}>
+                  Cancel
+                </button>
+                <button type="button" onClick={confirmReactivate} disabled={reactivateSaving}
+                  className="px-6 py-2.5 rounded-lg text-sm font-bold text-white flex items-center gap-2 transition disabled:opacity-60"
+                  style={{ background: ORG }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#c44d00'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = ORG}>
+                  {reactivateSaving ? <><Loader2 size={16} className="animate-spin" /> Saving…</> : 'Repost listing'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
