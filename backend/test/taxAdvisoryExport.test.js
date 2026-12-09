@@ -113,10 +113,30 @@ test('export sections include every field captured by the intake form', () => {
   assert.equal(rows.get('Current accounting / tax handler'), 'In-house');
   assert.equal(rows.get('Accounting system'), 'QuickBooks');
   assert.equal(rows.get('Accuracy confirmed?'), 'Yes');
-  assert.equal(rows.get('Notice received date'), '2026-11-01 00:00');
-  assert.equal(rows.get('Filing deadline date'), '2026-12-15 00:00');
+  assert.equal(rows.get('Notice received date'), '2026-11-01');
+  assert.equal(rows.get('Filing deadline date'), '2026-12-15');
   assert.equal(rows.get('Approved by'), 'Admin User');
   assert.equal(rows.get('Preferred contact method'), 'Whatsapp');
+});
+
+test('date and timestamp fields are exported as stored, not shifted by the server timezone', () => {
+  const request = sampleRequest();
+  // What mysql2 actually returns: Date objects built from the stored wall clock
+  // (local midnight for DATE columns), regardless of the server's UTC offset.
+  request.business_start_date = new Date(2019, 2, 1);
+  request.notice_received_date = new Date(2026, 10, 10);
+  request.notice_deadline = new Date(2026, 11, 15);
+  request.filing_deadline = new Date(2026, 0, 31);
+  request.created_at = new Date(2026, 11, 9, 11, 31);
+  request.consent_at = new Date(2026, 11, 9, 11, 32);
+
+  const rows = sectionRows(buildSections(request));
+  assert.equal(rows.get('Business start date'), '2019-03-01');
+  assert.equal(rows.get('Notice received date'), '2026-11-10');
+  assert.equal(rows.get('Response deadline'), '2026-12-15');
+  assert.equal(rows.get('Filing deadline date'), '2026-01-31');
+  assert.equal(rows.get('Submitted'), '2026-12-09 11:31');
+  assert.equal(rows.get('Consent given at'), '2026-12-09 11:32');
 });
 
 test('business-only fields are omitted for individual requests', () => {

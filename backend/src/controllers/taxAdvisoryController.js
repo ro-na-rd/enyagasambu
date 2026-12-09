@@ -238,16 +238,14 @@ exports.list = async (req, res) => {
     const params = isAdmin ? [] : [req.user.id];
     const [rows] = await pool.query(
       `SELECT r.*,
-              GROUP_CONCAT(s.service ORDER BY s.service) AS services,
-              COALESCE(d.doc_count, 0) AS document_count,
+              (SELECT GROUP_CONCAT(s.service ORDER BY s.service)
+                 FROM advisory_request_services s WHERE s.request_id = r.id) AS services,
+              (SELECT COUNT(*)
+                 FROM advisory_request_documents d WHERE d.request_id = r.id) AS document_count,
               assignee.username AS assigned_to_name
        FROM advisory_requests r
-       LEFT JOIN advisory_request_services s ON s.request_id = r.id
-       LEFT JOIN (SELECT request_id, COUNT(*) AS doc_count FROM advisory_request_documents GROUP BY request_id) d
-         ON d.request_id = r.id
        LEFT JOIN staff assignee ON assignee.id = r.assigned_to
        ${where}
-       GROUP BY r.id
        ORDER BY r.created_at DESC
        LIMIT 200`,
       params

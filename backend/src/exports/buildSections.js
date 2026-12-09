@@ -1,6 +1,35 @@
 const { clean, label } = require('./sanitize');
 
-const fmt = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '-');
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// mysql2 hands DATE/TIMESTAMP columns back as Date objects built from the
+// stored wall clock, so local components reproduce the record exactly. Going
+// through toISOString() shifted every date by the server's UTC offset, which
+// turned 2019-03-01 into "2019-02-28 22:00" in exported documents.
+const fmtDate = (value) => {
+  if (!value) return '-';
+  if (typeof value === 'string' && DATE_ONLY.test(value)) return value;
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return ymd(d);
+};
+
+const fmtDateTime = (value) => {
+  if (!value) return '-';
+  if (typeof value === 'string') {
+    if (DATE_ONLY.test(value)) return value;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return value;
+    // Explicitly zoned ISO strings are already unambiguous; keep them in UTC.
+    return value.includes('T') ? parsed.toISOString().slice(0, 16).replace('T', ' ') : `${ymd(parsed)} ${hhmm(parsed)}`;
+  }
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return `${ymd(d)} ${hhmm(d)}`;
+};
 
 const asArray = (value) => {
   if (Array.isArray(value)) return value;
@@ -19,10 +48,10 @@ function buildSections(r) {
       rows: [
         ['Reference', r.reference],
         ['Status', label(r.status)],
-        ['Submitted', fmt(r.created_at)],
-        ['Last updated', fmt(r.updated_at)],
+        ['Submitted', fmtDateTime(r.created_at)],
+        ['Last updated', fmtDateTime(r.updated_at)],
         ['Assigned advisor', r.assigned_to_name || '-'],
-        ['Approved at', fmt(r.approved_at)],
+        ['Approved at', fmtDateTime(r.approved_at)],
         ['Approved by', r.approved_by_name || '-'],
         ['Customer type', label(r.customer_type)],
         ['Urgency', label(r.urgency || 'general')],
@@ -57,7 +86,7 @@ function buildSections(r) {
         ['Business location', r.business_location || '-'],
         ['Employees', r.employee_count || '-'],
         ['Financial year-end', r.financial_year_end || '-'],
-        ['Business start date', fmt(r.business_start_date)],
+        ['Business start date', fmtDate(r.business_start_date)],
         ['Contact person', r.contact_person || '-'],
         ['Contact person role', r.contact_person_role || '-'],
         ['Authorized to act', yesNo(r.is_authorized)],
@@ -101,10 +130,10 @@ function buildSections(r) {
       title: 'RRA notices and deadlines',
       rows: [
         ['Has RRA notice?', yesNo(r.has_rra_notice)],
-        ['Notice received date', fmt(r.notice_received_date)],
-        ['Response deadline', fmt(r.notice_deadline)],
+        ['Notice received date', fmtDate(r.notice_received_date)],
+        ['Response deadline', fmtDate(r.notice_deadline)],
         ['Filing deadline?', yesNo(r.has_filing_deadline)],
-        ['Filing deadline date', fmt(r.filing_deadline)],
+        ['Filing deadline date', fmtDate(r.filing_deadline)],
       ],
     },
     {
@@ -148,7 +177,7 @@ function buildSections(r) {
       title: 'Consent and declarations',
       rows: [
         ['Consent to process?', yesNo(r.consent_process)],
-        ['Consent given at', fmt(r.consent_at)],
+        ['Consent given at', fmtDateTime(r.consent_at)],
         ['Accuracy confirmed?', yesNo(r.accuracy_confirmed)],
         ['WhatsApp contact?', yesNo(r.consent_whatsapp)],
         ['Marketing consent?', yesNo(r.consent_marketing)],
@@ -158,13 +187,13 @@ function buildSections(r) {
     {
       title: 'Status history',
       rows: (r.history || []).length
-        ? r.history.map(h => [fmt(h.created_at || h.at), `${label(h.from_status || h.from || 'new')} \u2192 ${label(h.to_status || h.to)}${h.note ? ` (${h.note})` : ''}`])
+        ? r.history.map(h => [fmtDateTime(h.created_at || h.at), `${label(h.from_status || h.from || 'new')} \u2192 ${label(h.to_status || h.to)}${h.note ? ` (${h.note})` : ''}`])
         : [['History', 'No changes recorded']],
     },
   );
 
   // Advisor notes (internal)
-  const notes = (r.advisor_notes || []).map(n => [`${n.author_name || n.authorName || 'Unknown'} \u00b7 ${fmt(n.created_at)}`, n.body]);
+  const notes = (r.advisor_notes || []).map(n => [`${n.author_name || n.authorName || 'Unknown'} \u00b7 ${fmtDateTime(n.created_at)}`, n.body]);
   sections.push({
     title: 'Advisor notes (internal)',
     rows: notes.length ? notes : [['Notes', '(none recorded)']],
