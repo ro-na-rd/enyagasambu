@@ -454,6 +454,15 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* ── Core Team ── */}
+      <section className="pt-14 px-6 bg-white">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-center tracking-tight" style={{ color: org }}>
+            {T.aboutCoreTeamTitle}
+          </h2>
+        </div>
+      </section>
+
       {/* ── Board Members ── */}
       <section className="py-12 px-6 bg-white">
         <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
