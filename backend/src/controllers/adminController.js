@@ -1186,22 +1186,37 @@ exports.bulkUpdateListings = async (req, res) => {
     const placeholders = ids.map(() => '?').join(',');
     
     switch (action) {
-      case 'status':
+      case 'status': {
         if (!['active', 'disabled', 'sold', 'expired'].includes(value)) {
           return res.status(400).json({ message: 'Invalid status value' });
         }
-        query = `UPDATE listings SET status = ? WHERE id IN (${placeholders})`;
-        params = [value, ...ids];
+        if (value === 'active') {
+          const raw = req.body?.duration_days ?? DEFAULT_LISTING_DURATION_DAYS;
+          const durationDays = Number(raw);
+          if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > MAX_LISTING_DURATION_DAYS) {
+            return res.status(400).json({ message: `Duration must be a whole number of days between 1 and ${MAX_LISTING_DURATION_DAYS}` });
+          }
+          query = `UPDATE listings SET status = 'active', expires_at = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE id IN (${placeholders})`;
+          params = [durationDays, ...ids];
+        } else {
+          query = `UPDATE listings SET status = ? WHERE id IN (${placeholders})`;
+          params = [value, ...ids];
+        }
         break;
+      }
       case 'feature':
         query = `UPDATE listings SET is_featured = ? WHERE id IN (${placeholders})`;
         params = [value ? 1 : 0, ...ids];
         break;
-      case 'extend':
-        const days = parseInt(value) || 30;
-        query = `UPDATE listings SET expires_at = DATE_ADD(expires_at, INTERVAL ? DAY) WHERE id IN (${placeholders})`;
+      case 'extend': {
+        const days = Number(value);
+        if (!Number.isInteger(days) || days < 1 || days > MAX_LISTING_DURATION_DAYS) {
+          return res.status(400).json({ message: `Duration must be a whole number of days between 1 and ${MAX_LISTING_DURATION_DAYS}` });
+        }
+        query = `UPDATE listings SET expires_at = DATE_ADD(COALESCE(expires_at, NOW()), INTERVAL ? DAY) WHERE id IN (${placeholders})`;
         params = [days, ...ids];
         break;
+      }
       case 'delete':
         query = `UPDATE listings SET status = 'deleted' WHERE id IN (${placeholders})`;
         params = ids;

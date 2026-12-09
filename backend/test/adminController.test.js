@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 process.env.S3_PUBLIC_URL = 'https://example.test';
 
 const pool = require('../src/config/db');
-const { getAdminListing, toggleListingStatus } = require('../src/controllers/adminController');
+const { getAdminListing, toggleListingStatus, bulkUpdateListings } = require('../src/controllers/adminController');
 
 function createResponse() {
   return {
@@ -130,4 +130,37 @@ test('toggleListingStatus leaves expires_at untouched for non-active status chan
   assert.equal(res.statusCode, 200);
   assert.deepEqual(calls[0].params, ['sold', '5']);
   assert.doesNotMatch(calls[0].sql, /expires_at/);
+});
+
+test('bulkUpdateListings sets expiry when bulk-activating listings', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  let captured = null;
+  pool.query = async (sql, params) => {
+    captured = { sql, params };
+    return [{ affectedRows: 2 }, []];
+  };
+
+  const res = createResponse();
+  await bulkUpdateListings({ body: { ids: [1, 2], action: 'status', value: 'active', duration_days: 14 } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.affectedRows, 2);
+  assert.match(captured.sql, /expires_at = DATE_ADD\(NOW\(\), INTERVAL \? DAY\)/);
+  assert.deepEqual(captured.params, [14, 1, 2]);
+});
+
+test('bulkUpdateListings rejects invalid extend duration', async (t) => {
+  const originalQuery = pool.query;
+  t.after(() => { pool.query = originalQuery; });
+
+  let queried = false;
+  pool.query = async () => { queried = true; return [[], []]; };
+
+  const res = createResponse();
+  await bulkUpdateListings({ body: { ids: [1], action: 'extend', value: 0 } }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(queried, false);
 });
