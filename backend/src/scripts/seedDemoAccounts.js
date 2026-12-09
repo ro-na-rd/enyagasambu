@@ -8,11 +8,12 @@ const { logger } = require('../config/logger');
 
 const DEMO_COINS = 5000;
 
+// Demo passwords are stored as bcrypt hashes (never plaintext).
 const STAFF_ACCOUNTS = [
   {
     username: 'demo.admin',
     email: 'demo.admin@enyagasambu.rw',
-    password: 'Admin@2026',
+    passwordHash: '$2b$10$MT52rz8E7Xnm9sDVJlbcGekdqePx.06eyW.eRWtzr/i8MBRfEdRCm',
     phone: '+250788000010',
     role: 'admin',
     executive_role: null,
@@ -20,7 +21,7 @@ const STAFF_ACCOUNTS = [
   {
     username: 'demo.ceo',
     email: 'demo.ceo@enyagasambu.rw',
-    password: 'Admin@2026',
+    passwordHash: '$2b$10$MT52rz8E7Xnm9sDVJlbcGekdqePx.06eyW.eRWtzr/i8MBRfEdRCm',
     phone: '+250788000011',
     role: 'admin',
     executive_role: 'CEO',
@@ -31,7 +32,7 @@ const USER_ACCOUNTS = [
   {
     name: 'Demo Ambassador',
     email: 'demo.ambassador@enyagasambu.rw',
-    password: 'Ambassador@2026',
+    passwordHash: '$2b$10$MXLDN9vDyuMrX7DyqSO6x.I.WmCsw9TVJCJQV3e4CWir5CQAGh8x2',
     phone: '+250788000012',
     role: 'ambassador',
     referral_code: 'DEMOAMB1',
@@ -39,21 +40,21 @@ const USER_ACCOUNTS = [
   {
     name: 'Demo Broker',
     email: 'demo.broker@enyagasambu.rw',
-    password: 'Broker@2026',
+    passwordHash: '$2b$10$IXhCpz9kELEks.QknMSa6ejbXJczQHR94.la9xbWJiphEcqIPw1hG',
     phone: '+250788000013',
     role: 'broker',
   },
   {
     name: 'Demo Supplier',
     email: 'demo.supplier@enyagasambu.rw',
-    password: 'Supplier@2026',
+    passwordHash: '$2b$10$.3HC8y9qgCnhdFdWdq9hJe4XXTMZV0zYsxhmRwSrJKDy4giczDyTW',
     phone: '+250788000014',
     role: 'supplier',
   },
   {
     name: 'Demo User',
     email: 'demo.user@enyagasambu.rw',
-    password: 'User@2026',
+    passwordHash: '$2b$10$1TyIlinnPZ4hwmZu/brqQefG.zdpUM51oS4cquTLIdMVE/SPKLO0e',
     phone: '+250788000015',
     role: 'user',
   },
@@ -67,7 +68,7 @@ const CERT_TABLES = {
 };
 
 async function upsertStaff(account) {
-  const hash = await bcrypt.hash(account.password, 10);
+  const hash = account.passwordHash || await bcrypt.hash(account.password, 10);
   const [[existing]] = await pool.query(
     'SELECT id FROM staff WHERE username = ? OR email = ?',
     [account.username, account.email]
@@ -90,7 +91,7 @@ async function upsertStaff(account) {
 }
 
 async function upsertUser(account) {
-  const hash = await bcrypt.hash(account.password, 12);
+  const hash = account.passwordHash || await bcrypt.hash(account.password, 12);
   const [[existing]] = await pool.query('SELECT id, role FROM users WHERE email = ?', [account.email]);
 
   if (existing) {
@@ -162,27 +163,28 @@ async function main() {
   for (const account of STAFF_ACCOUNTS) {
     const { id, created } = await upsertStaff(account);
     console.log(`  ${created ? 'Created' : 'Updated'} staff: ${account.username} <${account.email}> (id=${id})`);
-    summary.push({ role: account.executive_role ? `Executive (${account.executive_role})` : 'Admin', email: account.email, password: account.password });
+    summary.push({ role: account.executive_role ? `Executive (${account.executive_role})` : 'Admin', email: account.email });
   }
 
   for (const account of USER_ACCOUNTS) {
     const { id, created } = await upsertUser(account);
     const certNo = await ensureCertificate(account.role, id);
     console.log(`  ${created ? 'Created' : 'Updated'} user: ${account.email} [${account.role}] (id=${id}${certNo ? `, cert=${certNo}` : ''})`);
-    summary.push({ role: account.role, email: account.email, password: account.password });
+    summary.push({ role: account.role, email: account.email });
   }
 
   console.log('\n========================================');
-  console.log('DEMO LOGIN CREDENTIALS');
+  console.log('DEMO ACCOUNTS SEEDED');
   console.log('========================================');
   console.log('All accounts share one login page: /login');
   console.log('Pick the account type when prompted, then sign in.');
   console.log('');
   for (const row of summary) {
-    console.log(`${row.role.padEnd(20)} ${row.email.padEnd(32)} ${row.password}`);
+    console.log(`${row.role.padEnd(20)} ${row.email}`);
   }
   console.log('');
   console.log('Ambassador referral code: DEMOAMB1');
+  console.log('Passwords are stored as bcrypt hashes (not plaintext).');
   console.log('========================================');
 
   await pool.end();
