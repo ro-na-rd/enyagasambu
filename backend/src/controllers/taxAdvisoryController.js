@@ -260,6 +260,17 @@ exports.list = async (req, res) => {
   }
 };
 
+function parseJsonList(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 exports.getOne = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -295,6 +306,8 @@ exports.getOne = async (req, res) => {
     );
     res.json({
       ...rows[0],
+      records_available: parseJsonList(rows[0].records_available),
+      planned_documents: parseJsonList(rows[0].planned_documents),
       services: services.map((s) => s.service),
       documents: docs.map((doc) => ({
         ...doc,

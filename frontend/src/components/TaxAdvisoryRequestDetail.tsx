@@ -60,8 +60,8 @@ interface TaxRequestDetail {
   current_advisor: string | null;
   books_available: boolean | null;
   accounting_system: string | null;
-  records_available: string[];
-  planned_documents: string[];
+  records_available: string[] | string | null;
+  planned_documents: string[] | string | null;
   consultation_channel: string | null;
   preferred_dates: string | null;
   preferred_time: string | null;
@@ -143,9 +143,20 @@ function label(value: string | null | undefined): string {
   return value.replace(/_/g, ' ');
 }
 
-function listLabel(values: string[] | null | undefined): string {
-  if (!values || values.length === 0) return '—';
-  return values.map((value) => label(value)).join(', ');
+function listLabel(values: string[] | string | null | undefined): string {
+  if (!values) return '—';
+  let items: unknown = values;
+  // Older API builds returned these JSON columns as raw strings.
+  if (typeof items === 'string') {
+    try {
+      const parsed = JSON.parse(items);
+      items = Array.isArray(parsed) ? parsed : [items];
+    } catch {
+      items = [items];
+    }
+  }
+  if (!Array.isArray(items) || items.length === 0) return '—';
+  return items.map((item) => label(String(item))).join(', ');
 }
 
 function dateLabel(value: string | null | undefined): string {
