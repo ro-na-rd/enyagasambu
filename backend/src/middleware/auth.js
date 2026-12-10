@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { ACCESS_COOKIE, parseCookies, resolveActiveClaims, validateCookieAccess } = require('../services/authSessionService');
-const { canManageStaff, normalizeExecutiveRole } = require('../services/executivePolicyService');
+const { canManageStaff, canChangeStaffEmail, normalizeExecutiveRole } = require('../services/executivePolicyService');
 
 function bearerToken(req) {
   const header = req.headers.authorization;
@@ -128,6 +128,13 @@ const requireStaffManagementExecutive = (req, res, next) => {
   next();
 };
 
+const requireStaffEmailManager = (req, res, next) => {
+  if (!canChangeStaffEmail(req.user)) {
+    return res.status(403).json({ message: 'Admin, CEO, CTO, or COO access required' });
+  }
+  next();
+};
+
 const checkExecutivePermission = async (pool, executiveRole, module, action) => {
   const [rows] = await pool.query(
     'SELECT 1 FROM executive_permissions WHERE executive_role = ? AND module = ? AND action = ?',
@@ -143,4 +150,4 @@ const logExecutiveAction = async (pool, staffId, executiveRole, action, module, 
   );
 };
 
-module.exports = { authenticate, authenticateOptional, authenticateIfPresent, authenticatePhoneSeller, requireAdmin, requireStaff, requireBroker, requireAmbassador, requireSupplier, requireExecutive, requireExecutiveRole, requireStaffManagementExecutive, checkExecutivePermission, logExecutiveAction };
+module.exports = { authenticate, authenticateOptional, authenticateIfPresent, authenticatePhoneSeller, requireAdmin, requireStaff, requireBroker, requireAmbassador, requireSupplier, requireExecutive, requireExecutiveRole, requireStaffManagementExecutive, requireStaffEmailManager, checkExecutivePermission, logExecutiveAction };

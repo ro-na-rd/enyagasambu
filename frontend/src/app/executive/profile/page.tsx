@@ -11,6 +11,8 @@ const BRAND = {
   orangeDark: '#c44d00',
 };
 
+const TAX_ADVISOR_ROLE = 'Tax Advisory Client Support Specialist';
+
 export default function ExecutiveProfilePage() {
   const { refreshUser } = useAuth();
   const [profile, setProfile] = useState<{ username?: string; email?: string; phone?: string; role?: string; executive_role?: string } | null>(null);
@@ -76,6 +78,8 @@ export default function ExecutiveProfilePage() {
     }
   };
 
+  const emailLocked = (profile?.executive_role || '').toLowerCase() === TAX_ADVISOR_ROLE.toLowerCase();
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -133,10 +137,14 @@ export default function ExecutiveProfilePage() {
             <div className="relative">
               <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="border rounded-lg pl-9 pr-3 py-2.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-orange-500/30"
-                style={{ background: '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }}
+                disabled={emailLocked}
+                className="border rounded-lg pl-9 pr-3 py-2.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-orange-500/30 disabled:cursor-not-allowed disabled:opacity-70"
+                style={{ background: emailLocked ? '#eef1f4' : '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }}
                 placeholder="your@email.com" />
             </div>
+            {emailLocked && (
+              <p className="mt-1 text-[11px] text-gray-500">Your email can only be changed by an admin, CEO, CTO, or COO.</p>
+            )}
           </div>
           <div>
             <label className="block text-xs text-gray-600 mb-1 font-medium">Phone</label>

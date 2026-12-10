@@ -6,6 +6,7 @@ const { notifyAdmins, notifyUser } = require('../services/notificationService');
 const { loadCategoryFields, sanitizeAttributes, parseAttributes } = require('../services/categoryFieldsService');
 const { logger } = require('../config/logger');
 const { getOrCreateStaffMarketplaceUser } = require('../services/marketplaceUserService');
+const { canChangeStaffEmail, isTaxAdvisorySpecialist } = require('../services/executivePolicyService');
 
 const DEFAULT_LISTING_DURATION_DAYS = 90;
 const MAX_LISTING_DURATION_DAYS = 365;
@@ -1082,8 +1083,14 @@ exports.updateProfile = async (req, res) => {
 
       if (!username) return res.status(400).json({ message: 'Name is required' });
 
-      const [[existing]] = await pool.query('SELECT id FROM staff WHERE id = ?', [req.user.id]);
+      const [[existing]] = await pool.query('SELECT id, email FROM staff WHERE id = ?', [req.user.id]);
       if (!existing) return res.status(404).json({ message: 'Staff account not found' });
+
+      const emailChanging = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail || '')
+        && normalizedEmail !== String(existing.email || '').trim();
+      if (emailChanging && isTaxAdvisorySpecialist(req.user) && !canChangeStaffEmail(req.user)) {
+        return res.status(403).json({ message: 'Only an admin, CEO, CTO, or COO can change the email address' });
+      }
 
       const [[usernameInUse]] = await pool.query(
         'SELECT id FROM staff WHERE username = ? AND id != ?',

@@ -14,9 +14,13 @@ export default function ExportButtons({ id, reference }: ExportButtonsProps) {
     setBusy(format);
     setError(null);
     try {
+      const token = localStorage.getItem('nmo_token');
       const res = await fetch(
         `/api/tax-advisor/requests/${id}/export?format=${format}`,
-        { credentials: 'include' }
+        {
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        }
       );
       if (!res.ok) {
         if (res.status === 429) throw new Error('Too many downloads. Please wait a minute.');

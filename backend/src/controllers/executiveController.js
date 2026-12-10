@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { logger } = require('../config/logger');
+const { canChangeStaffEmail, isTaxAdvisorySpecialist } = require('../services/executivePolicyService');
 
 function maskPhone(phone) {
   if (!phone) return null;
@@ -973,7 +974,7 @@ exports.listStaff = async (req, res) => {
       params.push(roleFilter);
     }
     const [staff] = await pool.query(
-      `SELECT id, username, phone, role, executive_role, is_active, last_login, created_at
+      `SELECT id, username, email, phone, role, executive_role, is_active, last_login, created_at
        FROM staff WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );
@@ -1064,6 +1065,48 @@ exports.updateStaff = async (req, res) => {
   }
 };
 
+exports.updateStaffEmail = async (req, res) => {
+  const { id } = req.params;
+  const normalizedEmail = String(req.body?.email || '').trim();
+  if (!normalizedEmail) return res.status(400).json({ message: 'Email is required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ message: 'A valid email address is required' });
+  }
+
+  try {
+    const [[existing]] = await pool.query('SELECT id, username, email FROM staff WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ message: 'Staff not found' });
+
+    const [[dup]] = await pool.query('SELECT id FROM staff WHERE email = ? AND id != ?', [normalizedEmail, id]);
+    if (dup) return res.status(400).json({ message: 'Email is already in use' });
+
+    await pool.query('UPDATE staff SET email = ? WHERE id = ?', [normalizedEmail, id]);
+
+    const ip = req.headers['x-forwarded-for'] || req.connection?.remoteAddress || 'unknown';
+    try {
+      await pool.query(
+        `INSERT INTO executive_audit_log (staff_id, executive_role, action, module, record_id, previous_value, new_value, ip_address)
+         VALUES (?, ?, 'update_staff_email', 'staff', ?, ?, ?, ?)`,
+        [
+          req.user.id,
+          req.user.executive_role || 'admin',
+          id,
+          JSON.stringify({ email: existing.email }),
+          JSON.stringify({ email: normalizedEmail }),
+          ip,
+        ]
+      );
+    } catch (auditErr) {
+      logger.warn('[Update staff email] audit log skipped:', auditErr.message);
+    }
+
+    return res.json({ message: 'Email updated', email: normalizedEmail });
+  } catch (err) {
+    logger.error('[Update staff email error]', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
 exports.deleteStaff = async (req, res) => {
   const { id } = req.params;
   try {
@@ -1139,11 +1182,19 @@ exports.getProfile = async (req, res) => {
 exports.updateProfile = async (req, res) => {
   const { name, email, phone } = req.body;
   try {
-    const [[existing]] = await pool.query('SELECT id FROM staff WHERE id = ?', [req.user.id]);
+    const [[existing]] = await pool.query('SELECT id, email FROM staff WHERE id = ?', [req.user.id]);
     if (!existing) return res.status(404).json({ message: 'Staff not found' });
 
-    if (email) {
-      const [[dup]] = await pool.query('SELECT id FROM staff WHERE email = ? AND id != ?', [email, req.user.id]);
+    const normalizedEmail = String(email || '').trim();
+    const emailChanged = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+      && normalizedEmail !== String(existing.email || '').trim();
+
+    if (emailChanged && isTaxAdvisorySpecialist(req.user) && !canChangeStaffEmail(req.user)) {
+      return res.status(403).json({ message: 'Only an admin, CEO, CTO, or COO can change the email address' });
+    }
+
+    if (emailChanged) {
+      const [[dup]] = await pool.query('SELECT id FROM staff WHERE email = ? AND id != ?', [normalizedEmail, req.user.id]);
       if (dup) return res.status(400).json({ message: 'Email is already in use' });
     }
 

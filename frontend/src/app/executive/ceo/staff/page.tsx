@@ -18,6 +18,7 @@ const BRAND = {
 interface StaffMember {
   id: number;
   username: string;
+  email: string | null;
   phone: string;
   role: string;
   executive_role: string | null;
@@ -45,7 +46,7 @@ export default function CEOStaffManagementPage() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const [form, setForm] = useState({ username: '', password: '', phone: '', role: 'admin', executive_role: '' });
-  const [editForm, setEditForm] = useState({ phone: '', role: 'admin', executive_role: '', is_active: true });
+  const [editForm, setEditForm] = useState({ email: '', phone: '', role: 'admin', executive_role: '', is_active: true });
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -88,6 +89,10 @@ export default function CEOStaffManagementPage() {
     if (!editingStaff) return;
     setSubmitting(true);
     try {
+      const email = editForm.email.trim();
+      if (email && email !== (editingStaff.email || '')) {
+        await api.put(`/executive/staff/${editingStaff.id}/email`, { email });
+      }
       await api.put(`/executive/staff/${editingStaff.id}`, {
         phone: editForm.phone,
         role: editForm.role,
@@ -141,6 +146,7 @@ export default function CEOStaffManagementPage() {
   const openEdit = (staff: StaffMember) => {
     setEditingStaff(staff);
     setEditForm({
+      email: staff.email || '',
       phone: staff.phone || '',
       role: staff.role,
       executive_role: staff.executive_role || '',
@@ -266,7 +272,10 @@ export default function CEOStaffManagementPage() {
                             style={{ background: `linear-gradient(135deg, ${BRAND.orange}, ${BRAND.orangeDark})` }}>
                             {s.username.charAt(0).toUpperCase()}
                           </div>
-                          <span className="text-[13px] font-semibold text-gray-900">{s.username}</span>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-gray-900 truncate">{s.username}</p>
+                            <p className="text-[11px] text-gray-500 truncate">{s.email || 'No email'}</p>
+                          </div>
                         </div>
                       </td>
                       <td className="px-5 py-3 text-[12px] text-gray-600">{s.phone || '—'}</td>
@@ -416,6 +425,13 @@ export default function CEOStaffManagementPage() {
               </button>
             </div>
             <div className="space-y-4">
+              <div>
+                <label className="text-xs font-bold text-gray-700 block mb-1">Email</label>
+                <input type="email" value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })}
+                  className="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:ring-2"
+                  style={{ borderColor: '#d0d7de' }} placeholder="name@example.com" />
+                <p className="mt-1 text-[11px] text-gray-500">Only an admin, CEO, CTO, or COO can change this email.</p>
+              </div>
               <div>
                 <label className="text-xs font-bold text-gray-700 block mb-1">Phone</label>
                 <input value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })}

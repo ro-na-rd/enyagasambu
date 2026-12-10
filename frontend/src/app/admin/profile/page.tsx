@@ -74,6 +74,8 @@ export default function AdminProfilePage() {
 
   if (!user) return null;
 
+  const emailLocked = (user.executive_role || '').toLowerCase() === 'tax advisory client support specialist';
+
   return (
     <div className="p-4 lg:p-8 animate-fadeInUp">
       <div className="mb-6">
@@ -118,8 +120,12 @@ export default function AdminProfilePage() {
             <div>
               <label className="block text-xs text-gray-600 mb-1">Email</label>
               <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="border rounded-lg pl-3 py-2.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-orange-500/30"
-                style={{ background: '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }} />
+                disabled={emailLocked}
+                className="border rounded-lg pl-3 py-2.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-orange-500/30 disabled:cursor-not-allowed disabled:opacity-70"
+                style={{ background: emailLocked ? '#eef1f4' : '#f6f8fa', borderColor: '#d0d7de', color: '#1a1a1a' }} />
+              {emailLocked && (
+                <p className="mt-1 text-[11px] text-gray-500">Your email can only be changed by an admin, CEO, CTO, or COO.</p>
+              )}
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Phone</label>

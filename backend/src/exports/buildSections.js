@@ -33,30 +33,36 @@ const fmtDateTime = (value) => {
 
 const asArray = (value) => {
   if (Array.isArray(value)) return value;
-  if (typeof value === 'string' && value.trim()) return value.split(',').map((v) => v.trim()).filter(Boolean);
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      // fall through to comma splitting
+    }
+    return value.split(',').map((v) => v.trim()).filter(Boolean);
+  }
   return [];
 };
 
 const yesNo = (value) => (value === null || value === undefined ? '-' : value ? 'Yes' : 'No');
 
-function buildSections(r) {
+/**
+ * Build the exported document sections.
+ *
+ * The export is the client's own submission: only answers the client gave in
+ * the intake form are included. Internal handling data (status, assignment,
+ * approvals, status history, advisor notes) is deliberately excluded.
+ *
+ * `context` carries the people/company details printed on the document:
+ *   { advisor: { name, email, phone }, org: { phone, email } }
+ */
+function buildSections(r, context = {}) {
   const services = asArray(r.services);
+  const advisor = context.advisor || {};
+  const org = context.org || {};
 
   const sections = [
-    {
-      title: 'Request summary',
-      rows: [
-        ['Reference', r.reference],
-        ['Status', label(r.status)],
-        ['Submitted', fmtDateTime(r.created_at)],
-        ['Last updated', fmtDateTime(r.updated_at)],
-        ['Assigned advisor', r.assigned_to_name || '-'],
-        ['Approved at', fmtDateTime(r.approved_at)],
-        ['Approved by', r.approved_by_name || '-'],
-        ['Customer type', label(r.customer_type)],
-        ['Urgency', label(r.urgency || 'general')],
-      ],
-    },
     {
       title: 'Client details',
       rows: [
@@ -69,6 +75,9 @@ function buildSections(r) {
         ['Preferred contact method', label(r.comm_method || '')],
         ['Preferred language', label(r.preferred_language || '')],
         ['Best time to contact', r.best_time_contact || '-'],
+        ['Customer type', label(r.customer_type)],
+        ['Urgency', label(r.urgency || 'general')],
+        ['Submitted', fmtDateTime(r.created_at)],
       ],
     },
   ];
@@ -185,20 +194,22 @@ function buildSections(r) {
       ],
     },
     {
-      title: 'Status history',
-      rows: (r.history || []).length
-        ? r.history.map(h => [fmtDateTime(h.created_at || h.at), `${label(h.from_status || h.from || 'new')} \u2192 ${label(h.to_status || h.to)}${h.note ? ` (${h.note})` : ''}`])
-        : [['History', 'No changes recorded']],
+      title: 'Your tax adviser',
+      rows: [
+        ['Name', advisor.name || 'To be assigned'],
+        ['Email', advisor.email || '-'],
+        ['Phone', advisor.phone || '-'],
+      ],
+    },
+    {
+      title: 'E-Nyagasambu',
+      rows: [
+        ['Phone', org.phone || '-'],
+        ['Email', org.email || '-'],
+        ['Website', org.website || '-'],
+      ],
     },
   );
-
-  // Advisor notes (internal)
-  const notes = (r.advisor_notes || []).map(n => [`${n.author_name || n.authorName || 'Unknown'} \u00b7 ${fmtDateTime(n.created_at)}`, n.body]);
-  sections.push({
-    title: 'Advisor notes (internal)',
-    rows: notes.length ? notes : [['Notes', '(none recorded)']],
-    blankLines: 8,
-  });
 
   return sections.map(s => ({
     ...s,
@@ -206,4 +217,4 @@ function buildSections(r) {
   }));
 }
 
-module.exports = { buildSections };
+module.exports = { buildSections, fmtDate, fmtDateTime };

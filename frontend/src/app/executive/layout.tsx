@@ -43,7 +43,7 @@ const getNavItems = (executiveRole?: string): NavItem[] => {
     { href: '/listings/create', icon: <Plus size={18} />, label: 'Post Listing', roles: EXECUTIVE_ROLES },
     { href: '/executive/audit', icon: <FileText size={18} />, label: 'Audit Log', roles: EXECUTIVE_ROLES },
     { href: '/executive/approvals', icon: <CheckCircle size={18} />, label: 'Approvals', roles: EXECUTIVE_ROLES },
-    { href: '/executive/profile', icon: <User size={18} />, label: 'My Profile', roles: EXECUTIVE_ROLES },
+    { href: '/executive/profile', icon: <User size={18} />, label: 'My Profile', roles: [...EXECUTIVE_ROLES, TAX_ADVISOR_ROLE] },
   ];
   if (!executiveRole) return allItems;
   return allItems.filter(item => item.roles.includes(executiveRole));
