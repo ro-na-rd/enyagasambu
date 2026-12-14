@@ -49,7 +49,7 @@ function BrokerFront({ name, brokerId, district, phone, email, qr, photo }: {
       <div style={{ position: 'absolute', inset: 0, background: ORG, clipPath: 'polygon(88% 0%, 100% 0%, 100% 20%, 93% 51%, 76% 100%, 71% 100%, 84% 50%)' }} />
       <div style={{ position: 'absolute', inset: 0, background: '#f4f5f8', clipPath: 'polygon(62.8% 0%, 88% 0%, 91% 20%, 84% 52%, 74% 100%, 58.7% 45.5%)' }} />
 
-      <AppImage src="/assets/logo.png" alt="E-Nyagasambu" width={105} height={141} style={{ position: 'absolute', left: 25, top: 11, width: 38, height: 38, objectFit: 'contain' }} />
+      <AppImage src="/assets/LOGO1.png" alt="E-Nyagasambu" width={105} height={141} style={{ position: 'absolute', left: 25, top: 11, width: 38, height: 38, objectFit: 'contain' }} />
       <div style={{ position: 'absolute', left: 74, top: 14, fontWeight: 800, fontSize: 18, color: '#fff', lineHeight: 1, letterSpacing: -0.2, fontFamily: "'Literata', serif", whiteSpace: 'nowrap' }}>E-NYAGASAMBU</div>
       <div style={{ position: 'absolute', left: 74, top: 37, fontSize: 9.5, fontWeight: 600, letterSpacing: 1.4, color: ORG, whiteSpace: 'nowrap' }}>DIGITAL MARKET PLACE</div>
 

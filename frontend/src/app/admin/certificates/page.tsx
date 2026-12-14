@@ -192,7 +192,7 @@ body { font-family: 'Poppins', Arial, sans-serif; margin: 0; padding: 20px; back
   <div class="content">
     <div class="left">
       <div class="brand">
-        <img src="/assets/logo.png" alt="E-Nyagasambu" />
+        <img src="/assets/LOGO1.png" alt="E-Nyagasambu" />
         <div>
           <div class="brand-name">E-NYAGASAMBU</div>
           <div class="brand-tag">DIGITAL MARKET PLACE</div>

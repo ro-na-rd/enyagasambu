@@ -1078,13 +1078,14 @@ exports.updateProfile = async (req, res) => {
   try {
     if (req.user.is_staff) {
       const username = String(name || '').trim();
-      const normalizedEmail = String(email || '').trim() || null;
       const normalizedPhone = String(phone || '').trim() || null;
 
       if (!username) return res.status(400).json({ message: 'Name is required' });
 
-      const [[existing]] = await pool.query('SELECT id, email FROM staff WHERE id = ?', [req.user.id]);
+      const [[existing]] = await pool.query('SELECT id, username, email, phone FROM staff WHERE id = ?', [req.user.id]);
       if (!existing) return res.status(404).json({ message: 'Staff account not found' });
+
+      const normalizedEmail = String(email || '').trim() || existing.email || null;
 
       const emailChanging = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail || '')
         && normalizedEmail !== String(existing.email || '').trim();
@@ -1110,6 +1111,23 @@ exports.updateProfile = async (req, res) => {
         'UPDATE staff SET username = ?, email = ?, phone = ? WHERE id = ?',
         [username, normalizedEmail, normalizedPhone, req.user.id]
       );
+
+      try {
+        await pool.query(
+          `INSERT INTO executive_audit_log (staff_id, executive_role, action, module, record_id, previous_value, new_value, ip_address)
+           VALUES (?, ?, 'update_profile', 'profile', ?, ?, ?, ?)`,
+          [
+            req.user.id,
+            req.user.executive_role || req.user.role || 'staff',
+            req.user.id,
+            JSON.stringify({ name: existing.username, email: existing.email, phone: existing.phone }),
+            JSON.stringify({ name: username, email: normalizedEmail, phone: normalizedPhone }),
+            req.headers['x-forwarded-for'] || req.connection?.remoteAddress || 'unknown',
+          ]
+        );
+      } catch (auditErr) {
+        logger.warn('[Admin update profile] audit log skipped:', auditErr.message);
+      }
       const [[updated]] = await pool.query(
         'SELECT id, username AS name, COALESCE(email, username) AS email, phone, role, executive_role FROM staff WHERE id = ?',
         [req.user.id]

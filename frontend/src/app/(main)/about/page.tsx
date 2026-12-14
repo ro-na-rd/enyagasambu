@@ -437,29 +437,21 @@ export default function AboutPage() {
         ))}
       </section>
 
-      {/* ── Leadership Team ── */}
-      <section className="py-12 px-6" style={{ background: '#fafbff' }}>
-        <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
-          {T.aboutLeadershipTitle}
-        </h2>
-        <p className="text-sm text-gray-500 text-center mb-10">
-          {T.aboutLeadershipSub}
-        </p>
+      {/* ── Core Team ── */}
+      <section className="py-12 px-6 bg-white">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
+            {T.aboutCoreTeamTitle}
+          </h2>
+          <p className="text-sm text-gray-500 text-center mb-10">
+            {T.aboutCoreTeamSub}
+          </p>
+        </div>
 
-        {/* Our Team Members */}
         <div className="max-w-6xl mx-auto mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12">
             {LEAD.map(m => <Avatar key={m.name} member={m} variant="leadership" />)}
           </div>
-        </div>
-      </section>
-
-      {/* ── Core Team ── */}
-      <section className="pt-14 px-6 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-extrabold text-center tracking-tight" style={{ color: org }}>
-            {T.aboutCoreTeamTitle}
-          </h2>
         </div>
       </section>
 
