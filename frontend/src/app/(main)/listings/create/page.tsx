@@ -521,10 +521,10 @@ export default function CreateListingPage() {
   }
 
   const wizardSteps = [
-    { id: 'basic', label: 'What you are posting' },
-    { id: 'pricing', label: 'Price & Location' },
-    { id: 'seller', label: 'Your Contact & Photos' },
-    { id: 'review', label: 'Review & Post' },
+    { id: 'basic', label: 'Listing details' },
+    { id: 'pricing', label: 'Price & location' },
+    { id: 'seller', label: 'Photos & contact' },
+    { id: 'review', label: 'Review' },
   ] as const;
 
   const wizardProgress = (wizardSteps.findIndex((s) => s.id === wizardStep) + 1) / wizardSteps.length;
@@ -548,6 +548,24 @@ export default function CreateListingPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
+      <div className="mb-6" aria-label="Posting progress">
+        <ol className="grid grid-cols-5 gap-1 text-center text-[10px] font-semibold sm:text-xs">
+          {[...wizardSteps.map((item) => item.label), 'Payment'].map((label, index) => {
+            const currentIndex = wizardSteps.findIndex((item) => item.id === wizardStep);
+            const isCurrent = index === currentIndex;
+            const isComplete = index < currentIndex;
+            return (
+              <li key={label} className="min-w-0">
+                <span className={`mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full ${isCurrent || isComplete ? 'bg-[#E85D04] text-white' : 'bg-gray-100 text-gray-500'}`}>
+                  {index + 1}
+                </span>
+                <span className={isCurrent ? 'text-[#E85D04]' : 'text-gray-500'}>{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
       {wizardStep !== 'review' && (
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
@@ -782,6 +800,10 @@ export default function CreateListingPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{T.photos} (up to 6)</label>
+            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950">
+              <p className="font-semibold">Use clear photos.</p>
+              <p className="mt-1">Remove screenshots or photos showing phone numbers. Photos may be checked before they are published.</p>
+            </div>
             <input
               type="file"
               accept="image/*"
@@ -860,10 +882,6 @@ export default function CreateListingPage() {
               <p className="text-gray-900">{sellerName || '—'}</p>
             </div>
             <div>
-              <p className="text-gray-500 font-medium">Phone</p>
-              <p className="text-gray-900">{sellerPhone || '—'}</p>
-            </div>
-            <div>
               <p className="text-gray-500 font-medium">Photos</p>
               <p className="text-gray-900">{previews.length} uploaded</p>
             </div>
@@ -873,6 +891,14 @@ export default function CreateListingPage() {
             <div>
               <p className="text-gray-500 font-medium mb-1">Overview</p>
               <p className="text-gray-700 text-sm">{descSections.overview}</p>
+            </div>
+          )}
+
+          {!canPostForFree && (
+            <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-950">
+              <p className="font-semibold">Before you pay</p>
+              <p className="mt-1">You will pay {formatRWF(durationPrices[durationDays])} for {durationLabel(durationDays)}. Your phone number will stay hidden from buyers until they pay to reveal it.</p>
+              <p className="mt-1 text-xs">Only enter your MoMo PIN on your own phone. If payment fails, do not make a second payment while the status is still being checked.</p>
             </div>
           )}
 

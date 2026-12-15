@@ -376,6 +376,10 @@ export default function ListingCard({ listing }: { listing: Listing }) {
                 <p className="text-xs text-gray-500 mb-3">
                   A one-time payment of {formatPriceFull(ACCESS_FEE)} (MTN MoMo) will be sent to this number to unlock the seller&apos;s contact permanently.
                 </p>
+                <div className="mb-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs text-orange-950">
+                  <p className="font-semibold">Your number stays private.</p>
+                  <p className="mt-1">Approve only the {formatPriceFull(ACCESS_FEE)} request on your own phone. Never share your MoMo PIN or SMS code.</p>
+                </div>
                 <div className="relative mb-3">
                   <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                     <Phone size={16} />
@@ -414,6 +418,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
                   A payment request of <strong>{formatPriceFull(ACCESS_FEE)}</strong> has been sent to <strong>{phone}</strong>.
                 </p>
                 <p className="text-xs text-gray-400">Please approve the payment on your phone by entering your Mobile Money PIN.</p>
+                <p className="mt-2 text-xs font-medium text-orange-700">Do not pay again. We are checking this payment automatically.</p>
                 <div className="flex items-center justify-center gap-2 mt-4 text-xs text-gray-400">
                   <Clock size={12} />
                   <span>Checking payment status...</span>
@@ -436,7 +441,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
                   </div>
                 )}
                 <p className="text-sm font-semibold text-gray-800 mb-1">Verify Your Phone</p>
-                <p className="text-xs text-gray-500 mb-3">Enter the 6-digit code sent to <strong>{phone}</strong> as SMS</p>
+                <p className="text-xs text-gray-500 mb-3">Enter the 6-digit code sent to <strong>{phone}</strong> by SMS. It expires in 5 minutes and locks after 3 incorrect attempts.</p>
                 <input type="text" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="000000" maxLength={6}
                   className="w-full border border-gray-300 rounded-xl px-4 py-3 text-center text-2xl font-mono tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-[#E85D04]/30 focus:border-[#E85D04] transition"
@@ -459,6 +464,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
                     </button>
                   )}
                 </div>
+                <p className="mt-3 text-center text-xs text-gray-500">After unlock, meet in a public place, inspect the item first, and never send your PIN or OTP to anyone.</p>
                 <button onClick={() => { if (pollRef.current) clearInterval(pollRef.current); setStep('enter_phone'); setConnectError(''); }}
                   className="w-full text-gray-500 text-sm py-2 mt-1 hover:underline">Cancel</button>
               </div>

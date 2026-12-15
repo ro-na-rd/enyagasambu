@@ -200,8 +200,10 @@ exports.verifyOtp = async (req, res) => {
 
     if (!payment.otp_code || payment.otp_code !== code) {
       await conn.query('UPDATE contact_access_payments SET otp_attempts = otp_attempts + 1 WHERE id = ?', [payment.id]);
-      await conn.rollback();
       const remaining = MAX_OTP_ATTEMPTS - (payment.otp_attempts + 1);
+      // A failed attempt is security state, not part of the failed unlock. Commit it
+      // before responding so callers cannot bypass the three-attempt limit.
+      await conn.commit();
       return res.status(400).json({ message: remaining > 0 ? `Invalid verification code. ${remaining} attempt(s) remaining.` : 'Invalid verification code. Too many attempts.' });
     }
 
