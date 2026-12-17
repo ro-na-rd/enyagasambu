@@ -56,9 +56,13 @@ const SELL_LINKS = [
   'Place an advert',
 ];
 
-const PARTNERS = [
-  { name: 'KBL', logo: '/partners/kbl.png', bg: '#fff', label: 'Kigali Business Lab' },
-];
+const initialsOf = (name: string) => name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((word) => word[0]?.toUpperCase() || '')
+  .join('') || '?';
+
 const FALLBACK_JOIN_BUTTONS = [
   { label: 'Supplier Registration', href: '/supplier/register' },
   { label: 'Ambassador Portal', href: '/ambassador/register' },
@@ -314,12 +318,13 @@ const [joinButtons, setJoinButtons] = useState(FALLBACK_JOIN_BUTTONS);
       <div className="bg-white border-t border-gray-200 px-6 py-4">
         <p className="text-xs text-gray-400 uppercase tracking-widest mb-3 text-center">{get('home.partners_title', 'Our Partners')}</p>
         <div className="flex flex-wrap justify-center items-center gap-6">
-          {(partners.length ? partners : PARTNERS.map((p, index) => ({ id: index, name: p.label, logo_url: p.logo }))).map(p => (
+          {partners.map(p => (
             <div key={p.id} className="flex flex-col items-center gap-1 group">
               <div className="rounded-lg overflow-hidden flex items-center justify-center border border-gray-100 transition group-hover:shadow-md"
                 style={{ width: 90, height: 48, background: '#fff', padding: 6 }}>
-                { }
-                <AppImage src={p.logo_url || '/partners/placeholder.svg'} alt={p.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                {p.logo_url
+                  ? <AppImage src={p.logo_url} alt={p.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                  : <span className="text-xs text-gray-400 font-semibold">{initialsOf(p.name)}</span>}
               </div>
               <span className="text-[10px] text-gray-400 font-medium">{p.name}</span>
             </div>

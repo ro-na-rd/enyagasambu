@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {
   LayoutDashboard, Users, Package, Folder, FileText, Award, BarChart3,
   Activity, Ticket, Settings, LogOut, Menu, X, ChevronRight,
-  Medal, Store, Link as LinkIcon, Heart, Megaphone, Bell, Gavel, MessageSquare, User
+  Medal, Store, Link as LinkIcon, Heart, Megaphone, Bell, Gavel, MessageSquare, User, Handshake
 } from '@/lib/icons';
 import NotificationBell from '@/components/NotificationBell';
 import { useUnreadCount } from '@/lib/useUnreadCount';
@@ -48,6 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/tax-advisory', icon: <FileText size={18} />, label: 'Tax Advisory' },
   { href: '/admin/content', icon: <FileText size={18} />, label: 'Content' },
   { href: '/admin/team', icon: <Users size={18} />, label: 'Team & Board' },
+  { href: '/admin/partners', icon: <Handshake size={18} />, label: 'Partners' },
   { href: '/admin/home-buttons', icon: <LinkIcon size={18} />, label: 'Join Buttons' },
   { href: '/admin/settings', icon: <Settings size={18} />, label: 'Settings' },
   { href: '/admin/profile', icon: <User size={18} />, label: 'Profile' },
