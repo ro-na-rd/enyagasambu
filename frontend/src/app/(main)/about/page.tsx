@@ -437,7 +437,7 @@ export default function AboutPage() {
         ))}
       </section>
 
-      {/* ── Core Team ── */}
+      {/* ── Our Team ── */}
       <section className="py-12 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
@@ -455,9 +455,26 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ── Registered Brokers & Ambassadors ── */}
+      {/* ── Board Members ── */}
       <section className="py-12 px-6" style={{ background: '#fafbff' }}>
+        <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
+          {T.aboutBoardTitle}
+        </h2>
+        <p className="text-sm text-gray-500 text-center mb-10">
+          {T.aboutBoardSub}
+        </p>
+
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12">
+          {BOD.map(m => <Avatar key={m.name} member={m} variant="board" />)}
+        </div>
+      </section>
+
+      {/* ── Registered Brokers & Ambassadors ── */}
+      <section className="py-12 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl font-bold text-center mb-2" style={{ color: org }}>
+            {T.aboutCoreTeamLabel}
+          </h2>
           <h2 className="text-2xl font-medium mb-2 text-center" style={{ color: '#111827' }}>
             {T.aboutRegisteredTitle}
           </h2>
@@ -470,20 +487,6 @@ export default function AboutPage() {
             <AvatarStack people={hasDirectory ? ambassadors : AMBASSADORS} label={T.aboutRegAmbassadors} accent="#3b82f6" count={hasDirectory ? ambassadors.length : AMBASSADORS.length} countLabel={T.aboutRegistered} link="/ambassador/register" linkLabel={T.aboutBecomeAmbassador} />
             <AvatarStack people={hasDirectory ? suppliers : SUPPLIERS}   label={T.aboutRegSuppliers}   accent="#1a6b3a" count={hasDirectory ? suppliers.length : SUPPLIERS.length}   countLabel={T.aboutRegistered} link="/supplier/register"  linkLabel={T.aboutBecomeSupplier} />
           </div>
-        </div>
-      </section>
-
-      {/* ── Board Members ── */}
-      <section className="py-12 px-6 bg-white">
-        <h2 className="text-2xl font-medium text-center mb-2" style={{ color: '#111827' }}>
-          {T.aboutBoardTitle}
-        </h2>
-        <p className="text-sm text-gray-500 text-center mb-10">
-          {T.aboutBoardSub}
-        </p>
-
-        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12">
-          {BOD.map(m => <Avatar key={m.name} member={m} variant="board" />)}
         </div>
       </section>
 
