@@ -449,8 +449,12 @@ export default function AboutPage() {
         </div>
 
         <div className="max-w-6xl mx-auto mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12">
-            {LEAD.map(m => <Avatar key={m.name} member={m} variant="leadership" />)}
+          <div className="flex flex-wrap justify-center gap-x-8 gap-y-12">
+            {LEAD.map(m => (
+              <div key={m.name} className="w-40 shrink-0">
+                <Avatar member={m} variant="leadership" />
+              </div>
+            ))}
           </div>
         </div>
       </section>
