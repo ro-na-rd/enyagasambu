@@ -468,8 +468,12 @@ export default function AboutPage() {
           {T.aboutBoardSub}
         </p>
 
-        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-12">
-          {BOD.map(m => <Avatar key={m.name} member={m} variant="board" />)}
+        <div className="max-w-6xl mx-auto flex flex-wrap justify-center gap-x-8 gap-y-12">
+          {BOD.map(m => (
+            <div key={m.name} className="w-40 shrink-0">
+              <Avatar member={m} variant="board" />
+            </div>
+          ))}
         </div>
       </section>
 
